@@ -11,6 +11,7 @@ import { ActiveMatchPanel } from '@/components/admin/ActiveMatchPanel';
 import { MatchLauncher } from '@/components/admin/MatchLauncher';
 import { ScheduleMatchForm } from '@/components/admin/ScheduleMatchForm';
 import { UpcomingMatches } from '@/components/admin/UpcomingMatches';
+import { CalendarFeeds } from '@/components/admin/CalendarFeeds';
 import { GuestLinksSection } from '@/components/admin/GuestLinksSection';
 import { PlayersSection } from '@/components/admin/PlayersSection';
 import { TeamsSection } from '@/components/admin/TeamsSection';
@@ -194,7 +195,10 @@ export function AdminView({ isAdmin = true, players, activeMatch, currentOrg, on
                     onLaunched={markMatchLaunched}
                   />
                 ) : (
-                  <ScheduleMatchForm teams={teams} orgId={currentOrg?.id} notify={setToast} />
+                  <>
+                    <ScheduleMatchForm teams={teams} orgId={currentOrg?.id} notify={setToast} />
+                    {isAdmin && <CalendarFeeds orgId={currentOrg?.id} teams={teams} notify={setToast} confirm={confirm} />}
+                  </>
                 )}
               </>
             )}

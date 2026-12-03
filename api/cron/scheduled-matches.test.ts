@@ -94,14 +94,15 @@ describe('POST /api/cron/scheduled-matches', () => {
   it('nothing due: no push, no email', async () => {
     const res = makeRes();
     await handler(cronReq() as any, res as any);
-    expect(res.body).toEqual({ opened: 0, blocked: 0, pushed: 0, emailed: 0 });
+    expect(res.body).toEqual({ opened: 0, blocked: 0, pushed: 0, emailed: 0, calendars: { synced: 0, failed: 0 } });
     expect(sendNotification).not.toHaveBeenCalled();
     expect(global.fetch).not.toHaveBeenCalled();
   });
 
   it('an opened vote: the organiser is told to share and reveal, members get the usual vote email', async () => {
     mockRpc.mockImplementation((fn: string) =>
-      Promise.resolve(fn === 'get_org_members' ? { data: MEMBERS, error: null } : { data: [opened], error: null }));
+      Promise.resolve(fn === 'get_org_members' ? { data: MEMBERS, error: null }
+        : fn === 'run_scheduled_matches' ? { data: [opened], error: null } : { data: [], error: null }));
     const res = makeRes();
     await handler(cronReq() as any, res as any);
 
@@ -119,7 +120,8 @@ describe('POST /api/cron/scheduled-matches', () => {
 
   it('a blocked occurrence: only the organiser hears about it', async () => {
     mockRpc.mockImplementation((fn: string) =>
-      Promise.resolve(fn === 'get_org_members' ? { data: MEMBERS, error: null } : { data: [blocked], error: null }));
+      Promise.resolve(fn === 'get_org_members' ? { data: MEMBERS, error: null }
+        : fn === 'run_scheduled_matches' ? { data: [blocked], error: null } : { data: [], error: null }));
     const res = makeRes();
     await handler(cronReq() as any, res as any);
 
@@ -128,5 +130,25 @@ describe('POST /api/cron/scheduled-matches', () => {
     const [email] = sentEmails();
     expect(email.to[0].email).toBe('coach@club.fr');
     expect(email.htmlContent).toContain('dévoile ou clos d&#39;abord le vote précédent');
+  });
+
+  it('then reads again the calendars due, without letting one failure stop the run', async () => {
+    const feeds = [{ id: 1, org_id: 'org-1', url: 'https://cal.example.org/a.ics' },
+                   { id: 2, org_id: 'org-2', url: 'https://cal.example.org/b.ics' }];
+    mockRpc.mockImplementation((fn: string) => Promise.resolve(
+      fn === 'ical_feeds_due' ? { data: feeds, error: null }
+        : fn === 'sync_ical_feed' ? { data: [{ added: 1, moved: 0, removed: 0 }], error: null }
+        : { data: [], error: null }));
+    const ics = 'BEGIN:VCALENDAR\nBEGIN:VEVENT\nUID:m1\nDTSTART:20991010T180000Z\nSUMMARY:A - B\nEND:VEVENT\nEND:VCALENDAR';
+    vi.stubGlobal('fetch', vi.fn((url: string) => Promise.resolve(url.endsWith('a.ics')
+      ? { ok: true, status: 200, headers: { get: () => null }, text: () => Promise.resolve(ics) }
+      : { ok: false, status: 404, headers: { get: () => null }, text: () => Promise.resolve('') })));
+    const res = makeRes();
+    await handler(cronReq() as any, res as any);
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body).toMatchObject({ calendars: { synced: 1, failed: 1 } });
+    expect(mockRpc).toHaveBeenCalledWith('sync_ical_feed', expect.objectContaining({ p_feed_id: 1 }));
+    expect(mockRpc).not.toHaveBeenCalledWith('sync_ical_feed', expect.objectContaining({ p_feed_id: 2 }));
   });
 });

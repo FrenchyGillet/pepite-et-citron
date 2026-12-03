@@ -19,6 +19,7 @@ export const queryKeys = {
   emailNotifications: (orgId: string | null | undefined) => ['emailNotifications', orgId] as const,
   schedules:     (orgId?: string | null)               => ['schedules',     orgId]    as const,
   voteOpenDelay: (orgId?: string | null)               => ['voteOpenDelay', orgId]    as const,
+  icalFeeds:     (orgId?: string | null)               => ['icalFeeds',     orgId]    as const,
 } as const;
 
 const orgEnabled = (orgId?: string | null) => DEMO_MODE || !!orgId;
@@ -130,6 +131,16 @@ export function useUpcomingSchedules(orgId?: string | null) {
     queryKey: queryKeys.schedules(orgId),
     queryFn: () => api.getUpcomingSchedules(scope(orgId)),
     enabled: orgEnabled(orgId),
+    staleTime: 60_000,
+  });
+}
+
+/** Federation calendars the team follows (20260029). Admins only (`enabled`). */
+export function useIcalFeeds(orgId?: string | null, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.icalFeeds(orgId),
+    queryFn: () => api.getIcalFeeds(scope(orgId)),
+    enabled: enabled && orgEnabled(orgId),
     staleTime: 60_000,
   });
 }

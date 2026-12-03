@@ -117,6 +117,33 @@ export interface MatchSchedule {
   /** Next kick-off whose vote has not opened yet, and its opening time. */
   next_kick_off: string;
   opens_at: string;
+  /** The federation calendar it comes from (20260029), or null. */
+  feed_id?: EntityId | null;
+}
+
+/** A federation calendar the team follows (20260029). Admins only. */
+export interface IcalFeed {
+  id: EntityId;
+  url: string;
+  team_id: EntityId | null;
+  calendar_name: string | null;
+  last_synced_at: string | null;
+  /** Why the last read failed (French, from the server), or null. */
+  last_error: string | null;
+}
+
+export interface IcalFeedInput {
+  url: string;
+  teamId: EntityId | null;
+  pepiteCount: 2 | 3;
+  locale: 'fr' | 'en' | 'nl';
+}
+
+/** What a read of the calendar changed among the matches to come. */
+export interface IcalSyncResult {
+  added: number;
+  moved: number;
+  removed: number;
 }
 
 export interface MatchScheduleInput {
@@ -249,8 +276,18 @@ export interface API {
   deleteSchedule(id: EntityId): Promise<void>;
   /** « Ouvrir maintenant »: opens the schedule's next occurrence now. */
   openScheduleNow(id: EntityId): Promise<Match>;
-  /** « Pas de match ce jour-là »: skips a repeating match's next occurrence; returns the one after. */
+  /**
+   * « Pas de match ce jour-là »: skips a repeating match's next occurrence
+   * and returns the one after; cancels a one-off (null), kept so its
+   * calendar does not bring it back (20260029).
+   */
   skipNextOccurrence(id: EntityId): Promise<string | null>;
+
+  // Federation calendars (20260029), admins only
+  getIcalFeeds(orgId: string): Promise<IcalFeed[]>;
+  addIcalFeed(orgId: string, input: IcalFeedInput): Promise<IcalSyncResult>;
+  syncIcalFeed(orgId: string, feedId: EntityId): Promise<IcalSyncResult>;
+  removeIcalFeed(orgId: string, feedId: EntityId): Promise<void>;
   /** Minutes between kick-off and the vote opening; null = never set (90). */
   getVoteOpenDelay(orgId: string): Promise<number | null>;
   setVoteOpenDelay(orgId: string, minutes: number): Promise<void>;

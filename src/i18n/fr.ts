@@ -46,6 +46,15 @@ export const fr = {
     // Messages raised by the database (supabase/migrations) and api/: matched
     // on their French text, shown in the user's language.
     server: {
+      icalBadUrl: "Ce lien n'est pas un lien de calendrier (https:// ou webcal://).",
+      icalUnreachable: 'Calendrier injoignable : vérifie le lien.',
+      icalNotCalendar: "Ce lien ne mène pas à un calendrier iCal.",
+      icalEmpty: 'Aucun match à venir dans ce calendrier.',
+      icalDuplicate: 'Ce calendrier est déjà suivi.',
+      icalTooMany: 'Maximum 5 calendriers par équipe.',
+      icalNotFound: 'Calendrier introuvable.',
+      icalBadTeam: 'Composition introuvable.',
+      icalUpdateFailed: 'Mise à jour impossible pour le moment.',
       playerAbsent: 'Joueur absent de ce match.',
       voteClosed: 'Le vote est clôturé pour ce match.',
       voteIncomplete: 'Vote incomplet.',
@@ -923,6 +932,30 @@ export const fr = {
     settingsTitle: 'Matchs programmés',
     settingsDelay: 'Ouverture du vote après le début du match',
     delaySaved: 'Délai enregistré',
+  },
+
+  ical: {
+    title: 'Toute la saison d’un coup',
+    intro: "Colle le lien iCal de ton équipe (Sportlink, fédération, site du club) : tous ses matchs sont programmés, et un match déplacé par la fédération se déplace ici aussi.",
+    where: 'Le lien se trouve souvent sous « Agenda » ou « S’abonner au calendrier ».',
+    urlLabel: 'Lien du calendrier (iCal)',
+    urlPlaceholder: 'https://… ou webcal://…',
+    urlMissing: 'Colle le lien du calendrier.',
+    submit: 'Suivre ce calendrier',
+    submitting: 'Lecture du calendrier…',
+    added: { one: '{count} match programmé depuis le calendrier', other: '{count} matchs programmés depuis le calendrier' },
+    addedNone: 'Calendrier suivi : ses matchs étaient déjà programmés',
+    followed: 'Calendriers suivis',
+    untitled: 'Calendrier',
+    lastSync: 'Lu le {when} · relu deux fois par jour',
+    lastError: 'Dernière lecture impossible : {error}',
+    syncNow: 'Relire maintenant',
+    upToDate: 'Calendrier à jour : rien n’a changé',
+    synced: 'Calendrier relu : {added} ajouté(s), {moved} déplacé(s), {removed} retiré(s)',
+    remove: 'Ne plus suivre',
+    removeConfirm: 'Ne plus suivre ce calendrier ? Ses matchs à venir sont retirés ; les votes déjà faits restent.',
+    removed: 'Calendrier retiré',
+    addAnother: '+ Suivre un autre calendrier (coupe, tournoi…)',
   },
 
   nextMatch: {

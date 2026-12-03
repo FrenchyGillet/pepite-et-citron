@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, DEMO_MODE } from '@/api';
 import { queryKeys, scope } from './queries';
 import { useAppStore } from '@/store/appStore';
-import type { EntityId, Vote, Match, Player, ManualMatchInput, MatchScheduleInput, OrgRole } from '@/types';
+import type { EntityId, Vote, Match, Player, ManualMatchInput, MatchScheduleInput, OrgRole, IcalFeedInput } from '@/types';
 
 export function useSubmitVote(matchId: EntityId | null | undefined) {
   const qc = useQueryClient();
@@ -157,6 +157,31 @@ export function useDeleteSchedule(orgId?: string | null) {
     mutationFn: (id: EntityId) => api.deleteSchedule(id),
     onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.schedules(orgId) }),
   });
+}
+
+// ── Federation calendars (20260029): each changes the matches to come ─────────
+function useIcalMutation<V, R>(orgId: string | null | undefined, fn: (vars: V) => Promise<R>) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    // Even on failure: a failed read is recorded on the feed (last_error).
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.icalFeeds(orgId) });
+      qc.invalidateQueries({ queryKey: queryKeys.schedules(orgId) });
+    },
+  });
+}
+
+export function useAddIcalFeed(orgId?: string | null) {
+  return useIcalMutation(orgId, (input: IcalFeedInput) => api.addIcalFeed(scope(orgId), input));
+}
+
+export function useSyncIcalFeed(orgId?: string | null) {
+  return useIcalMutation(orgId, (feedId: EntityId) => api.syncIcalFeed(scope(orgId), feedId));
+}
+
+export function useRemoveIcalFeed(orgId?: string | null) {
+  return useIcalMutation(orgId, (feedId: EntityId) => api.removeIcalFeed(scope(orgId), feedId));
 }
 
 export function useSetVoteOpenDelay(orgId?: string | null) {

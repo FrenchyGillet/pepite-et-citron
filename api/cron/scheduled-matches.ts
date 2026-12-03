@@ -12,6 +12,8 @@
  *   - blocked: the occurrence was skipped because the previous vote is still
  *     open or being revealed. Only the organiser and the captains are told.
  * Push to devices, email to members who did not unsubscribe (20260018).
+ * Then it reads again a few federation calendars (20260029) not read for
+ * 12 h, so a match the federation moves follows on its own.
  * Messages are French, as every server-side message for now.
  */
 import { timingSafeEqual } from 'node:crypto';
@@ -22,6 +24,7 @@ import { unsubscribeUrl } from '../_lib/unsubscribe.js';
 import { emailProvider, sendEmails, type OutgoingEmail } from '../_lib/email.js';
 import { pushToOrg } from '../_lib/push.js';
 import { renderVoteOpenEmail } from '../_lib/voteOpenEmail.js';
+import { syncDueFeeds } from '../_lib/icalSync.js';
 
 const APP_URL = process.env.VITE_APP_URL || 'https://pepite-citron.com';
 
@@ -71,10 +74,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
   const { sent: emailed } = emails.length && emailProvider() ? await sendEmails(emails) : { sent: 0 };
 
+  // After the votes: a slow federation site must never delay them.
+  const calendars = await syncDueFeeds().catch((err: unknown) => {
+    console.error('syncDueFeeds:', err);
+    return { synced: 0, failed: 0 };
+  });
+
   return res.status(200).json({
     opened:  items.filter(i => i.status === 'opened').length,
     blocked: items.filter(i => i.status === 'blocked').length,
-    pushed, emailed,
+    pushed, emailed, calendars,
   });
 }
 
