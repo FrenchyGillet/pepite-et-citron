@@ -29,13 +29,12 @@ describe("Calendrier de la fédération (Admin → Programmer)", () => {
     renderAdmin();
     const user = userEvent.setup();
     await user.click(screen.getByRole("tab", { name: "Programmer" }));
-    expect(screen.getByText("Toute la saison d’un coup")).toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: "Suivre ce calendrier" }));
+    await user.click(screen.getByRole("button", { name: /Importer le calendrier de la fédération/ }));
+    await user.click(screen.getByRole("button", { name: "Importer les matchs" }));
     expect(screen.getByRole("alert")).toHaveTextContent("Colle le lien du calendrier.");
 
     await user.type(screen.getByLabelText("Lien du calendrier (iCal)"), FEED);
-    await user.click(screen.getByRole("button", { name: "Suivre ce calendrier" }));
+    await user.click(screen.getByRole("button", { name: "Importer les matchs" }));
 
     expect(await screen.findByText("3 matchs programmés depuis le calendrier")).toBeInTheDocument();
     expect(demoState.schedules).toHaveLength(3);
@@ -47,8 +46,9 @@ describe("Calendrier de la fédération (Admin → Programmer)", () => {
     renderAdmin();
     const user = userEvent.setup();
     await user.click(screen.getByRole("tab", { name: "Programmer" }));
+    await user.click(screen.getByRole("button", { name: /Importer le calendrier de la fédération/ }));
     await user.type(screen.getByLabelText("Lien du calendrier (iCal)"), "pas un lien");
-    await user.click(screen.getByRole("button", { name: "Suivre ce calendrier" }));
+    await user.click(screen.getByRole("button", { name: "Importer les matchs" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Ce lien n'est pas un lien de calendrier");
     expect(demoState.icalFeeds).toHaveLength(0);
   });
@@ -75,7 +75,7 @@ describe("Calendrier de la fédération (Admin → Programmer)", () => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: /Autre match/ }));
     await user.click(screen.getByRole("tab", { name: "Programmer" }));
-    expect(await screen.findByText("🔗 Championnat")).toBeInTheDocument();
+    expect(await screen.findByText("Championnat")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Relire maintenant" }));
     expect(await screen.findByText("Calendrier à jour : rien n’a changé")).toBeInTheDocument();
@@ -91,6 +91,6 @@ describe("Calendrier de la fédération (Admin → Programmer)", () => {
     renderAdmin({ isAdmin: false });
     const user = userEvent.setup();
     await user.click(screen.getByRole("tab", { name: "Programmer" }));
-    expect(screen.queryByLabelText("Lien du calendrier (iCal)")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Importer le calendrier/ })).toBeNull();
   });
 });
