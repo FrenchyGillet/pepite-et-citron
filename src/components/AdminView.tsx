@@ -16,7 +16,7 @@ import { GuestLinksSection } from '@/components/admin/GuestLinksSection';
 import { PlayersSection } from '@/components/admin/PlayersSection';
 import { TeamsSection } from '@/components/admin/TeamsSection';
 import { SettingsSection } from '@/components/admin/SettingsSection';
-import { sectionTitleStyle } from '@/components/admin/shared';
+import { sectionLabelStyle, sectionTitleStyle } from '@/components/admin/shared';
 import type { Player, Match, Org } from '@/types';
 import { Toast } from './Toast';
 import { SetupChecklist } from './SetupChecklist';
@@ -196,8 +196,13 @@ export function AdminView({ isAdmin = true, players, activeMatch, currentOrg, on
                   />
                 ) : (
                   <>
+                    {isAdmin && (
+                      <>
+                        <CalendarFeeds orgId={currentOrg?.id} teams={teams} notify={setToast} confirm={confirm} />
+                        <p style={{ ...sectionLabelStyle, marginTop: 16 }}>{t('ical.orOneMatch')}</p>
+                      </>
+                    )}
                     <ScheduleMatchForm teams={teams} orgId={currentOrg?.id} notify={setToast} />
-                    {isAdmin && <CalendarFeeds orgId={currentOrg?.id} teams={teams} notify={setToast} confirm={confirm} />}
                   </>
                 )}
               </>

@@ -6,7 +6,7 @@ import { formatKickOff } from '@/utils/schedule';
 import { useIcalFeeds } from '@/hooks/queries';
 import { useAddIcalFeed, useRemoveIcalFeed, useSyncIcalFeed } from '@/hooks/mutations';
 import type { IcalFeed, IcalSyncResult, Team } from '@/types';
-import { sectionLabelStyle, type ConfirmFn, type Notify } from './shared';
+import type { ConfirmFn, Notify } from './shared';
 
 interface CalendarFeedsProps {
   orgId?: string;
@@ -16,9 +16,9 @@ interface CalendarFeedsProps {
 }
 
 const fieldLabel = { display: 'block', fontSize: 13, color: 'var(--label3)', marginBottom: 8 } as const;
-const linkStyle = {
-  background: 'none', border: 'none', cursor: 'pointer', padding: '8px 4px',
-  fontSize: 13, color: 'var(--label3)', textDecoration: 'underline',
+const smallLink = {
+  background: 'none', border: 'none', cursor: 'pointer', padding: '6px 0',
+  fontSize: 13, fontWeight: 600, color: 'var(--label2)',
 } as const;
 
 function syncMessage({ added, moved, removed }: IcalSyncResult): string {
@@ -26,9 +26,9 @@ function syncMessage({ added, moved, removed }: IcalSyncResult): string {
 }
 
 /**
- * « Toute la saison d'un coup » (20260029): the team's federation calendar
- * (iCal) schedules every match, and is read again twice a day. Admins only:
- * the link holds a private token.
+ * « Importer le calendrier de la fédération » (20260029), on top of
+ * « Programmer »: one tap opens the link field; once followed, each calendar
+ * is one row with its state. Admins only: the link holds a private token.
  */
 export function CalendarFeeds({ orgId, teams, notify, confirm }: CalendarFeedsProps) {
   const { data: feeds = [] } = useIcalFeeds(orgId);
@@ -38,8 +38,10 @@ export function CalendarFeeds({ orgId, teams, notify, confirm }: CalendarFeedsPr
 
   const [url, setUrl] = useState('');
   const [teamId, setTeamId] = useState<string | null>(null);
-  const [showForm, setShowForm] = useState(false);
+  const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const close = () => { setOpen(false); setError(null); setUrl(''); };
 
   const submit = () => {
     if (!url.trim()) { setError(t('ical.urlMissing')); return; }
@@ -49,8 +51,7 @@ export function CalendarFeeds({ orgId, teams, notify, confirm }: CalendarFeedsPr
       onSuccess: (result) => {
         track(EVENTS.ICAL_FEED_ADDED, { matches: result.added, lineup: !!team });
         notify(result.added > 0 ? t('ical.added', { count: result.added }) : t('ical.addedNone'));
-        setUrl('');
-        setShowForm(false);
+        close();
       },
       onError: (err) => setError(humanizeError(err)),
     });
@@ -74,44 +75,44 @@ export function CalendarFeeds({ orgId, teams, notify, confirm }: CalendarFeedsPr
     });
   };
 
-  const formOpen = feeds.length === 0 || showForm;
-
   return (
-    <div style={{ marginTop: 16 }}>
-      <p style={sectionLabelStyle}>{feeds.length > 0 ? t('ical.followed') : t('ical.title')}</p>
-
-      {feeds.length > 0 && (
-        <div className="group">
-          {feeds.map(feed => (
-            <div key={String(feed.id)} style={{ padding: '14px 16px' }}>
-              <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--label)' }}>🔗 {feed.calendar_name ?? t('ical.untitled')}</div>
-              {feed.last_error ? (
-                <div role="status" style={{ fontSize: 13, color: 'var(--red)', marginTop: 2 }}>
-                  {t('ical.lastError', { error: humanizeError(feed.last_error) })}
-                </div>
-              ) : feed.last_synced_at && (
-                <div style={{ fontSize: 13, color: 'var(--label3)', marginTop: 2 }}>
-                  {t('ical.lastSync', { when: formatKickOff(feed.last_synced_at) })}
-                </div>
-              )}
-              <div style={{ display: 'flex', justifyContent: 'center', gap: 20, marginTop: 8 }}>
-                <button style={linkStyle} disabled={syncFeed.isPending} onClick={() => sync(feed)}>{t('ical.syncNow')}</button>
-                <button style={linkStyle} disabled={removeFeed.isPending} onClick={() => void remove(feed)}>{t('ical.remove')}</button>
+    <div className="group" style={{ marginBottom: 12 }}>
+      {feeds.map(feed => (
+        <div key={String(feed.id)} className="row" style={{ alignItems: 'flex-start' }}>
+          <div className={`row-icon ${feed.last_error ? 'red' : 'green'}`} aria-hidden>📆</div>
+          <div className="row-body">
+            <div className="row-title" style={{ fontWeight: 600 }}>{feed.calendar_name ?? t('ical.untitled')}</div>
+            {feed.last_error ? (
+              <div role="status" className="row-sub" style={{ color: 'var(--red)' }}>
+                {t('ical.lastError', { error: humanizeError(feed.last_error) })}
               </div>
+            ) : (
+              <div className="row-sub">
+                {feed.last_synced_at ? t('ical.lastSync', { when: formatKickOff(feed.last_synced_at) }) : t('ical.autoSync')}
+              </div>
+            )}
+            <div style={{ display: 'flex', gap: 18, marginTop: 4 }}>
+              <button style={smallLink} disabled={syncFeed.isPending} onClick={() => sync(feed)}>
+                {syncFeed.isPending && syncFeed.variables === feed.id ? t('ical.syncing') : t('ical.syncNow')}
+              </button>
+              <button style={{ ...smallLink, color: 'var(--label3)' }} disabled={removeFeed.isPending} onClick={() => void remove(feed)}>
+                {t('ical.remove')}
+              </button>
             </div>
-          ))}
+          </div>
         </div>
-      )}
+      ))}
 
-      {formOpen ? (
-        <div className="group" style={{ padding: '14px 16px' }}>
-          <p style={{ fontSize: 13, color: 'var(--label2)', lineHeight: 1.5, marginBottom: 14 }}>{t('ical.intro')}</p>
+      {open ? (
+        <div style={{ padding: '14px 16px', borderTop: feeds.length ? '0.5px solid var(--separator)' : undefined }}>
+          <p style={{ fontSize: 15, fontWeight: 600, color: 'var(--label)', marginBottom: 4 }}>{t('ical.cardTitle')}</p>
+          <p style={{ fontSize: 13, color: 'var(--label3)', lineHeight: 1.45, marginBottom: 14 }}>{t('ical.intro')}</p>
 
           <label htmlFor="ical-url" style={fieldLabel}>{t('ical.urlLabel')}</label>
-          <input id="ical-url" type="url" inputMode="url" autoComplete="off" spellCheck={false}
-            placeholder={t('ical.urlPlaceholder')} value={url} maxLength={2000}
+          <input id="ical-url" type="url" inputMode="url" autoComplete="off" autoCapitalize="off" spellCheck={false}
+            placeholder={t('ical.urlPlaceholder')} value={url} maxLength={2000} aria-describedby="ical-where"
             onChange={e => { setUrl(e.target.value); setError(null); }} style={{ marginBottom: 6 }} />
-          <p style={{ fontSize: 12, color: 'var(--label3)', marginBottom: 14 }}>{t('ical.where')}</p>
+          <p id="ical-where" style={{ fontSize: 12, color: 'var(--label3)', marginBottom: 14 }}>{t('ical.where')}</p>
 
           {teams.length > 0 && (
             <>
@@ -123,15 +124,27 @@ export function CalendarFeeds({ orgId, teams, notify, confirm }: CalendarFeedsPr
             </>
           )}
 
-          {error && <p role="alert" style={{ fontSize: 12, color: 'var(--red)', marginBottom: 10 }}>{error}</p>}
+          {error && <p role="alert" style={{ fontSize: 13, color: 'var(--red)', marginBottom: 10 }}>{error}</p>}
 
-          <button className="btn btn-secondary btn-full" onClick={submit} disabled={addFeed.isPending}>
+          <button className="btn btn-primary btn-full" onClick={submit} disabled={addFeed.isPending}>
             {addFeed.isPending ? t('ical.submitting') : t('ical.submit')}
+          </button>
+          <button onClick={close} disabled={addFeed.isPending}
+            style={{ ...smallLink, display: 'block', margin: '8px auto 0', color: 'var(--label3)', fontWeight: 500 }}>
+            {t('common.cancel')}
           </button>
         </div>
       ) : (
-        <button onClick={() => setShowForm(true)} style={{ ...linkStyle, display: 'block', margin: '0 auto' }}>
-          {t('ical.addAnother')}
+        <button className="row" onClick={() => setOpen(true)} aria-expanded={false} style={{
+          width: '100%', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left', color: 'inherit',
+          borderTop: feeds.length ? '0.5px solid var(--separator)' : undefined,
+        }}>
+          <div className="row-icon gold" aria-hidden>{feeds.length ? '＋' : '📆'}</div>
+          <div className="row-body">
+            <div className="row-title" style={{ fontWeight: 600 }}>{feeds.length ? t('ical.addAnother') : t('ical.cardTitle')}</div>
+            {feeds.length === 0 && <div className="row-sub">{t('ical.cardSub')}</div>}
+          </div>
+          <span aria-hidden style={{ color: 'var(--label4)', fontSize: 20 }}>›</span>
         </button>
       )}
     </div>
