@@ -4,6 +4,7 @@ import { isAbandonedVote, isDeadlinePassed } from '@/utils/deadline';
 import { DEFAULT_VOTE_OPEN_DELAY, dueOccurrence, localDateKey, nextOccurrence, votedByHand, type DemoSchedule } from '@/utils/schedule';
 import type {
   API, EntityId, Player, Match, MatchSchedule, Vote, GuestToken, Org, OrgMember, Team, UserSession,
+  IcalFeed, IcalSyncResult,
 } from '@/types';
 import { t } from '@/i18n';
 import { UserError } from '@/utils/errors';
@@ -91,6 +92,7 @@ export const demoState = {
   seasonNames:  {} as Record<number, string>,
   schedules:    [] as DemoSchedule[],
   voteOpenDelay: null as number | null,
+  icalFeeds:    [] as IcalFeed[],
 };
 
 const demoVoteCount = (matchId: EntityId) => demoState.votes.filter(v => v.match_id === matchId).length;
@@ -263,6 +265,7 @@ export const demoAPI: API = {
         id: s.id, label: s.label, starts_at: s.starts_at, weekday: s.weekday, start_time: s.start_time,
         timezone: s.timezone, team_id: s.team_id, pepite_count: s.pepite_count, interval_weeks: s.interval_weeks,
         next_kick_off: kickOff.toISOString(), opens_at: new Date(kickOff.getTime() + delay * 60_000).toISOString(),
+        feed_id: s.feed_id ?? null,
       }] : [];
     });
     return Promise.resolve(upcoming.sort((a, b) => a.opens_at.localeCompare(b.opens_at)));
@@ -290,15 +293,57 @@ export const demoAPI: API = {
     return Promise.resolve(demoCreateScheduledMatch(s, kickOff, dated));
   },
   skipNextOccurrence: (id) => {
-    // Mirrors skip_next_occurrence (20260025).
+    // Mirrors skip_next_occurrence (20260029): a one-off is kept, marked done.
     const s = demoState.schedules.find(x => x.id === id);
     if (!s) return Promise.reject(new Error("Match programmé introuvable."));
-    if (s.starts_at) return Promise.reject(new Error("Seul un match qui se répète peut être sauté."));
+    if (s.starts_at) {
+      if (s.last_opened_on) return Promise.reject(new Error("Match programmé introuvable."));
+      s.last_opened_on = localDateKey(new Date(s.starts_at));
+      return Promise.resolve(null);
+    }
     const delay = demoState.voteOpenDelay ?? DEFAULT_VOTE_OPEN_DELAY;
     const kickOff = nextOccurrence(s, delay, Date.now(), demoHandVotes());
     if (!kickOff) return Promise.reject(new Error("Match programmé introuvable."));
     s.last_opened_on = localDateKey(kickOff);
     return Promise.resolve(nextOccurrence(s, delay, Date.now(), demoHandVotes())?.toISOString() ?? null);
+  },
+  // Federation calendars (20260029): the demo has no network, it plays a
+  // calendar of three Saturday matches and applies sync_ical_feed's rules.
+  getIcalFeeds: () => Promise.resolve(demoState.icalFeeds.map(f => ({ ...f }))),
+  addIcalFeed: (_orgId, input) => {
+    if (!/^(https?|webcals?):\/\/[^\s/]+\.[^\s]+$/i.test(input.url.trim())) {
+      return Promise.reject(new Error("Ce lien n'est pas un lien de calendrier (https:// ou webcal://)."));
+    }
+    if (demoState.icalFeeds.some(f => f.url === input.url.trim())) return Promise.reject(new Error("Ce calendrier est déjà suivi."));
+    const feed: IcalFeed = {
+      id: demoState.nextId++, url: input.url.trim(), team_id: input.teamId, calendar_name: "Championnat",
+      last_synced_at: new Date().toISOString(), last_error: null,
+    };
+    demoState.icalFeeds.push(feed);
+    const day = new Date();
+    day.setDate(day.getDate() + ((6 - day.getDay() + 7) % 7 || 7));
+    day.setHours(15, 0, 0, 0);
+    for (let n = 1; n <= 3; n++) {
+      demoState.schedules.push({
+        id: demoState.nextId++, created_at: new Date().toISOString(), last_opened_on: null,
+        label: `Journée ${n}`, starts_at: day.toISOString(), weekday: null, start_time: null, first_on: null,
+        timezone: "Europe/Brussels", team_id: input.teamId, pepite_count: input.pepiteCount, locale: input.locale,
+        interval_weeks: 1, feed_id: feed.id as number, source_uid: `demo-${n}`,
+      });
+      day.setDate(day.getDate() + 7);
+    }
+    return Promise.resolve({ added: 3, moved: 0, removed: 0 });
+  },
+  syncIcalFeed: (_orgId, feedId) => {
+    const feed = demoState.icalFeeds.find(f => f.id === feedId);
+    if (!feed) return Promise.reject(new Error("Calendrier introuvable."));
+    feed.last_synced_at = new Date().toISOString();
+    return Promise.resolve({ added: 0, moved: 0, removed: 0 });
+  },
+  removeIcalFeed: (_orgId, feedId) => {
+    demoState.icalFeeds = demoState.icalFeeds.filter(f => f.id !== feedId);
+    demoState.schedules = demoState.schedules.filter(s => s.feed_id !== feedId);
+    return Promise.resolve();
   },
   getVoteOpenDelay: () => Promise.resolve(demoState.voteOpenDelay),
   setVoteOpenDelay: (_orgId, minutes) => { demoState.voteOpenDelay = minutes; return Promise.resolve(); },
@@ -386,6 +431,22 @@ export const demoAPI: API = {
 };
 
 // ─── Real API ─────────────────────────────────────────────────────────────────
+/** POST /api/ical-feeds (20260029): the calendar is read server-side. */
+async function callIcalFeeds<T = unknown>(body: Record<string, unknown>): Promise<T> {
+  const { data: { session } } = await supabase.auth.getSession();
+  const token = session?.access_token;
+  if (!token) throw new Error('Non connecté');
+  const res = await fetch('/api/ical-feeds', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(30_000),
+  });
+  const json = await res.json().catch(() => ({})) as T & { error?: string };
+  if (!res.ok) throw new Error(json.error || `Erreur ${res.status}`);
+  return json;
+}
+
 export const realAPI: API = {
   // ── Auth ──────────────────────────────────────────────────────────────────
   signUp: async (email, password) => {
@@ -733,6 +794,24 @@ export const realAPI: API = {
     if (error) throw new Error(error.message);
     return (data as string | null) ?? null;
   },
+  // ── Calendriers de la fédération (20260029) ───────────────────────────────
+  getIcalFeeds: (orgId) =>
+    withRetry(async () => {
+      const { data, error } = await supabase.from("ical_feeds")
+        .select("id, url, team_id, calendar_name, last_synced_at, last_error")
+        .eq("org_id", team(orgId)).order("created_at");
+      if (error) throw new Error(error.message);
+      return (data as IcalFeed[] | null) ?? [];
+    }),
+  // No withRetry on these: reading the calendar is slow, a replay would add it twice.
+  addIcalFeed: async (orgId, input) =>
+    callIcalFeeds<IcalSyncResult>({ action: "add", orgId: team(orgId), url: input.url,
+      teamId: input.teamId == null ? null : Number(input.teamId), pepiteCount: input.pepiteCount, locale: input.locale }),
+  syncIcalFeed: async (orgId, feedId) =>
+    callIcalFeeds<IcalSyncResult>({ action: "sync", orgId: team(orgId), feedId: Number(feedId) }),
+  removeIcalFeed: async (orgId, feedId) => {
+    await callIcalFeeds({ action: "remove", orgId: team(orgId), feedId: Number(feedId) });
+  },
   getVoteOpenDelay: (orgId) =>
     withRetry(async () => {
       const { data, error } = await supabase.from("organizations")
@@ -943,6 +1022,7 @@ export function __resetDemoState(): void {
   demoState.seasonNames   = {};
   demoState.schedules     = [];
   demoState.voteOpenDelay = null;
+  demoState.icalFeeds     = [];
 }
 
 export { demoAPI as __demoAPI };

@@ -49,7 +49,7 @@ export function UpcomingMatches({ orgId, notify, confirm, canManage, canOpenNow,
     }))) return;
     skipNext.mutate(s.id, {
       onSuccess: (next) => {
-        track(EVENTS.SCHEDULE_SKIPPED, { every_weeks: s.interval_weeks });
+        track(EVENTS.SCHEDULE_SKIPPED, { every_weeks: s.weekday != null ? s.interval_weeks : 0 });
         notify(next ? t('schedule.skippedNext', { when: formatKickOff(next) }) : t('schedule.skipped'));
       },
       onError: (err) => notify(humanizeError(err)),
@@ -86,6 +86,9 @@ export function UpcomingMatches({ orgId, notify, confirm, canManage, canOpenNow,
       <div className="group">
         {(showOthers ? schedules : schedules.slice(0, 1)).map(s => {
           const weekly = s.weekday != null && s.start_time != null;
+          // From a federation calendar (20260029): skipped, never deleted, or
+          // the next read of the calendar would bring it back.
+          const fromCalendar = s.feed_id != null;
           const every = weekly
             ? t(s.interval_weeks === 2 ? 'schedule.everyOther' : 'schedule.weeklyEvery',
                 { day: weekdayName(s.weekday as number), time: s.start_time as string })
@@ -99,7 +102,7 @@ export function UpcomingMatches({ orgId, notify, confirm, canManage, canOpenNow,
           return (
             // Text on its own line, one main action, the rest as discreet links.
             <div key={String(s.id)} style={{ padding: '14px 16px' }}>
-              <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--label)' }}>{weekly ? '🔁 ' : '📅 '}{title}</div>
+              <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--label)' }}>{weekly ? '🔁 ' : fromCalendar ? '🔗 ' : '📅 '}{title}</div>
               <div style={{ fontSize: 13, color: 'var(--label3)', marginTop: 2 }}>{sub}</div>
               {canManage && (
                 <>
@@ -110,14 +113,16 @@ export function UpcomingMatches({ orgId, notify, confirm, canManage, canOpenNow,
                     </button>
                   )}
                   <div style={{ display: 'flex', justifyContent: 'center', gap: 20, marginTop: 8 }}>
-                    {weekly && (
+                    {(weekly || fromCalendar) && (
                       <button style={linkStyle} disabled={skipNext.isPending} onClick={() => void skip(s)}>
                         {t('schedule.skip')}
                       </button>
                     )}
-                    <button style={linkStyle} disabled={deleteSchedule.isPending} onClick={() => void cancel(s)}>
-                      {t(weekly ? 'schedule.stopSeries' : 'schedule.cancel')}
-                    </button>
+                    {!fromCalendar && (
+                      <button style={linkStyle} disabled={deleteSchedule.isPending} onClick={() => void cancel(s)}>
+                        {t(weekly ? 'schedule.stopSeries' : 'schedule.cancel')}
+                      </button>
+                    )}
                   </div>
                 </>
               )}
