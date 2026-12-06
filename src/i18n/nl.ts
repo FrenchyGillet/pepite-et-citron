@@ -55,6 +55,9 @@ export const nl: Messages = {
       icalNotFound: 'Kalender niet gevonden.',
       icalBadTeam: 'Opstelling niet gevonden.',
       icalUpdateFailed: 'Bijwerken lukt nu niet.',
+      icalSportlinkHelpPage: 'Deze Sportlink-link bevat je kalender niet: kopieer de link van de knop „Toevoegen aan Apple Calendar”, of een link met „token=”.',
+      icalSportlinkToken: 'Deze Sportlink-link is onvolledig: kopieer een link met „token=”.',
+      icalExpired: 'Deze kalenderlink is verlopen of niet meer geldig: plak een nieuwe link.',
       playerAbsent: 'Deze speler was niet aanwezig op de match.',
       voteClosed: 'De stemming voor deze match is gesloten.',
       voteIncomplete: 'Onvolledige stem.',
@@ -936,7 +939,7 @@ export const nl: Messages = {
 
   ical: {
     intro: 'Plak de iCal-link van je ploeg (Sportlink, bond, club). Wordt een match verplaatst, dan schuift hij vanzelf mee.',
-    where: 'De link staat vaak onder „Agenda” of „Abonneren op kalender”.',
+    where: 'Hockey Belgium: „Programma koppelen”, dan de knop „Toevoegen aan Apple Calendar” in de Sportlink-mail. Elders vaak onder „Agenda”.',
     urlLabel: 'Kalenderlink (iCal)',
     urlPlaceholder: 'https://… of webcal://…',
     urlMissing: 'Plak de kalenderlink.',
@@ -949,7 +952,7 @@ export const nl: Messages = {
     lastError: 'Laatste lezing mislukt: {error}',
     syncNow: 'Nu opnieuw lezen',
     upToDate: 'Kalender up-to-date: niets veranderd',
-    synced: 'Kalender gelezen: {added} toegevoegd, {moved} verplaatst, {removed} verwijderd',
+    synced: 'Kalender gelezen: {added} toegevoegd, {moved} verplaatst, {missing} verdwenen',
     remove: 'Niet meer volgen',
     removeConfirm: 'Deze kalender niet meer volgen? De komende matchen ervan verdwijnen; stemmingen die al gebeurd zijn, blijven.',
     removed: 'Kalender verwijderd',
@@ -957,8 +960,13 @@ export const nl: Messages = {
     cardTitle: 'Kalender van de bond importeren',
     cardSub: 'Het hele seizoen, blijft vanzelf up-to-date',
     syncing: 'Lezen…',
-    autoSync: 'Twee keer per dag opnieuw gelezen',
+    autoSync: 'Om de 3 u opnieuw gelezen, om de 30 min op matchdagen',
     orOneMatch: 'Of één match',
+    missingCount: { one: '{count} match staat niet meer in deze kalender (zie „Volgende match”)', other: '{count} matchen staan niet meer in deze kalender (zie „Volgende match”)' },
+    missing: 'Staat sinds {when} niet meer in de kalender van de bond. Geannuleerd? Verwijder hem, anders opent de stemming toch.',
+    missingRemove: 'Deze match verwijderen',
+    missingRemoveConfirm: 'Deze match verwijderen? De stemming opent niet. Komt hij terug in de kalender, dan wordt hij opnieuw gepland.',
+    missingRemoved: 'Match verwijderd',
   },
 
   nextMatch: {

@@ -3,23 +3,25 @@
  *
  * Federation calendars (20260029): the organiser follows the team's iCal
  * link, and every match of the season is scheduled (one-off schedules,
- * 20260021). The cron reads each calendar again twice a day.
+ * 20260021). The cron reads each calendar again every 3 h, every 30 min on
+ * a match day (20260030).
  *
  * Body (one of):
  *   { action: 'add',    orgId, url, teamId?, pepiteCount?, locale? }
- *       → 200 { feed, added, moved, removed }
- *   { action: 'sync',   orgId, feedId } → 200 { added, moved, removed }
+ *       → 200 { feed, added, moved, missing }
+ *   { action: 'sync',   orgId, feedId } → 200 { added, moved, missing }
  *   { action: 'remove', orgId, feedId } → 200 { removed: true }
  * Auth: Bearer <user JWT>, admin of the team (the link holds a private token).
  *
  * The calendar is read here, not in the browser: federation sites do not
- * allow cross-origin reads.
+ * allow cross-origin reads. A Sportlink link is saved as the address rebuilt
+ * from its token (20260030).
  */
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { supabaseAdmin as supabase } from './_lib/supabaseAdmin.js';
 import { requireOrgAdmin } from './_lib/auth.js';
 import { icalFeedSchema } from './_lib/validation.js';
-import { CalendarError, ICAL_ERRORS, fetchCalendar, normalizeFeedUrl } from './_lib/ical.js';
+import { CalendarError, ICAL_ERRORS, fetchCalendar, parseFeedLink } from './_lib/ical.js';
 import { applyCalendar, syncFeed, type FeedRow } from './_lib/icalSync.js';
 
 /** More than this is a mistake (a pasted link list), not a league and a cup. */
@@ -46,7 +48,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   try {
     if (body.action === 'add') {
-      const url = normalizeFeedUrl(body.url);
+      // A Sportlink link is rebuilt from its token (or says what is wrong with it).
+      const url = parseFeedLink(body.url);
       if (!url) return res.status(400).json({ error: ICAL_ERRORS.badUrl });
 
       const { data: existing, error: listErr } = await supabase

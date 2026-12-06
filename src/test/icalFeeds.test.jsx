@@ -7,7 +7,7 @@ import { __resetDemoState, __demoAPI, demoState } from "@/api";
 import { AdminView } from "@/components/AdminView";
 
 const org = { id: "demo-org", name: "Demo", slug: "demo", role: "admin" };
-const FEED = "https://purl.sportlink.nl/ical/team?token=abc";
+const FEED = "https://purl.sportlink.nl/ical/team?token=abcdef1234567890";
 
 function renderAdmin({ isAdmin = true } = {}) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -85,6 +85,32 @@ describe("Calendrier de la fédération (Admin → Programmer)", () => {
     await user.click(within(dialog).getByRole("button", { name: "Ne plus suivre" }));
     expect(await screen.findByText("Calendrier retiré")).toBeInTheDocument();
     expect(demoState.schedules).toHaveLength(0);
+  });
+
+  it("explains the Sportlink help page link: copy the Apple Calendar button", async () => {
+    renderAdmin();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("tab", { name: "Programmer" }));
+    await user.click(screen.getByRole("button", { name: /Importer le calendrier de la fédération/ }));
+    await user.type(screen.getByLabelText("Lien du calendrier (iCal)"), "https://purl.sportlink.nl/agenda/");
+    await user.click(screen.getByRole("button", { name: "Importer les matchs" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Ajouter au Apple Calendar");
+    expect(demoState.icalFeeds).toHaveLength(0);
+  });
+
+  it("shows a match gone from the calendar, kept until removed by hand", async () => {
+    await follow();
+    demoState.schedules[0].missing_since = new Date().toISOString();
+    renderAdmin();
+    const user = userEvent.setup();
+    const list = (await screen.findByText("Prochain match")).parentElement;
+    expect(await within(list).findByText(/N’est plus dans le calendrier de la fédération/)).toBeInTheDocument();
+
+    await user.click(within(list).getByRole("button", { name: "Retirer ce match" }));
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(within(dialog).getByRole("button", { name: "Retirer ce match" }));
+    expect(await screen.findByText("Match retiré")).toBeInTheDocument();
+    expect(demoState.schedules.map(s => s.label)).toEqual(["Journée 2", "Journée 3"]);
   });
 
   it("is for admins only (the link holds a private token)", async () => {

@@ -19,6 +19,10 @@ vi.mock('@supabase/supabase-js', () => ({
   createClient: () => ({ auth: { getUser: vi.fn() }, from: mockFrom, rpc: mockRpc }),
 }));
 vi.mock('web-push', () => ({ default: { setVapidDetails: vi.fn(), sendNotification } }));
+vi.mock('node:dns/promises', () => {
+  const lookup = vi.fn().mockResolvedValue([{ address: '93.184.216.34', family: 4 }]);
+  return { lookup, default: { lookup } };
+});
 
 import { makeReq, makeRes, makeChain } from '../_lib/testUtils';
 import handler from './scheduled-matches';
@@ -56,6 +60,7 @@ function from(table: string) {
 }
 
 const sentEmails = () => (global.fetch as ReturnType<typeof vi.fn>).mock.calls
+  .filter(c => typeof c[1]?.body === 'string')
   .map(c => JSON.parse(c[1].body as string) as { to: Array<{ email: string }>; subject: string; htmlContent: string });
 const pushedTo = () => sendNotification.mock.calls.map(c => ({ endpoint: c[0].endpoint, ...JSON.parse(c[1]) }));
 
@@ -94,7 +99,7 @@ describe('POST /api/cron/scheduled-matches', () => {
   it('nothing due: no push, no email', async () => {
     const res = makeRes();
     await handler(cronReq() as any, res as any);
-    expect(res.body).toEqual({ opened: 0, blocked: 0, pushed: 0, emailed: 0, calendars: { synced: 0, failed: 0 } });
+    expect(res.body).toEqual({ opened: 0, blocked: 0, pushed: 0, emailed: 0, calendars: { synced: 0, failed: 0, expired: 0, expiredTold: 0 } });
     expect(sendNotification).not.toHaveBeenCalled();
     expect(global.fetch).not.toHaveBeenCalled();
   });
@@ -137,7 +142,7 @@ describe('POST /api/cron/scheduled-matches', () => {
                    { id: 2, org_id: 'org-2', url: 'https://cal.example.org/b.ics' }];
     mockRpc.mockImplementation((fn: string) => Promise.resolve(
       fn === 'ical_feeds_due' ? { data: feeds, error: null }
-        : fn === 'sync_ical_feed' ? { data: [{ added: 1, moved: 0, removed: 0 }], error: null }
+        : fn === 'sync_ical_feed' ? { data: [{ added: 1, moved: 0, missing: 0 }], error: null }
         : { data: [], error: null }));
     const ics = 'BEGIN:VCALENDAR\nBEGIN:VEVENT\nUID:m1\nDTSTART:20991010T180000Z\nSUMMARY:A - B\nEND:VEVENT\nEND:VCALENDAR';
     vi.stubGlobal('fetch', vi.fn((url: string) => Promise.resolve(url.endsWith('a.ics')
@@ -150,5 +155,39 @@ describe('POST /api/cron/scheduled-matches', () => {
     expect(res.body).toMatchObject({ calendars: { synced: 1, failed: 1 } });
     expect(mockRpc).toHaveBeenCalledWith('sync_ical_feed', expect.objectContaining({ p_feed_id: 1 }));
     expect(mockRpc).not.toHaveBeenCalledWith('sync_ical_feed', expect.objectContaining({ p_feed_id: 2 }));
+  });
+
+  it('tells the admins once when a calendar link has just expired', async () => {
+    const SPORTLINK = 'https://data.sportlink.com/ical-team?token=abcdef1234567890';
+    const run = async (lastError: string | null) => {
+      vi.clearAllMocks();
+      mockFrom.mockImplementation(from);
+      const feeds = [{ id: 3, org_id: 'org-1', url: SPORTLINK, calendar_name: 'Sportlink - Embourg G-3', last_error: lastError }];
+      mockRpc.mockImplementation((fn: string) => Promise.resolve(
+        fn === 'ical_feeds_due' ? { data: feeds, error: null }
+          : fn === 'get_org_members' ? { data: MEMBERS, error: null }
+          : { data: [], error: null }));
+      vi.stubGlobal('fetch', vi.fn((url: string) => Promise.resolve(url === SPORTLINK
+        ? { ok: false, status: 401, headers: { get: () => null }, text: () => Promise.resolve('{"error":{"code":4011}}') }
+        : { ok: true, status: 200, headers: { get: () => null }, text: () => Promise.resolve('') })));
+      const res = makeRes();
+      await handler(cronReq() as any, res as any);
+      return res;
+    };
+
+    const first = await run(null);
+    expect(first.statusCode).toBe(200);
+    expect(first.body).toMatchObject({ calendars: { failed: 1, expired: 1 } });
+    expect(mockRpc).not.toHaveBeenCalledWith('sync_ical_feed', expect.anything());
+    // Admins only: the link is theirs to replace.
+    expect(pushedTo()).toEqual([expect.objectContaining({ endpoint: 'https://push/admin', type: 'calendar_expired' })]);
+    const mails = sentEmails().filter(m => m.subject.includes('expiré'));
+    expect(mails.map(m => m.to[0].email)).toEqual(['coach@club.fr']);
+    expect(mails[0].htmlContent).toContain('Embourg G-3');
+
+    // Still expired at the next read: nobody is told again.
+    const again = await run('Ce lien de calendrier a expiré ou n’est plus valide : colle un nouveau lien.');
+    expect(again.body).toMatchObject({ calendars: { failed: 1, expired: 0 } });
+    expect(sendNotification).not.toHaveBeenCalled();
   });
 });

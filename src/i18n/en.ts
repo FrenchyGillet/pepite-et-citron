@@ -53,6 +53,9 @@ export const en: Messages = {
       icalNotFound: 'Calendar not found.',
       icalBadTeam: 'Line-up not found.',
       icalUpdateFailed: "Can't update right now.",
+      icalSportlinkHelpPage: "This Sportlink link doesn't hold your calendar: copy the link of the “Add to Apple Calendar” button, or a link that contains “token=”.",
+      icalSportlinkToken: 'This Sportlink link is incomplete: copy a link that contains “token=”.',
+      icalExpired: 'This calendar link has expired or is no longer valid: paste a new link.',
       playerAbsent: "This player wasn't at the match.",
       voteClosed: 'Voting is closed for this match.',
       voteIncomplete: 'Incomplete vote.',
@@ -934,7 +937,7 @@ export const en: Messages = {
 
   ical: {
     intro: "Paste your team's iCal link (federation, league, club). If a match is moved, it follows on its own.",
-    where: 'The link is often under “Calendar” or “Subscribe to calendar”.',
+    where: 'Hockey Belgium: “Link the schedule”, then the “Add to Apple Calendar” button of the Sportlink email. Elsewhere, often under “Calendar”.',
     urlLabel: 'Calendar link (iCal)',
     urlPlaceholder: 'https://… or webcal://…',
     urlMissing: 'Paste the calendar link.',
@@ -947,7 +950,7 @@ export const en: Messages = {
     lastError: 'Last read failed: {error}',
     syncNow: 'Read again now',
     upToDate: 'Calendar up to date: nothing changed',
-    synced: 'Calendar read: {added} added, {moved} moved, {removed} removed',
+    synced: 'Calendar read: {added} added, {moved} moved, {missing} gone',
     remove: 'Stop following',
     removeConfirm: 'Stop following this calendar? Its upcoming matches are removed; votes already held stay.',
     removed: 'Calendar removed',
@@ -955,8 +958,13 @@ export const en: Messages = {
     cardTitle: 'Import the federation calendar',
     cardSub: 'The whole season, kept up to date',
     syncing: 'Reading…',
-    autoSync: 'Read again twice a day',
+    autoSync: 'Read again every 3 h, every 30 min on match days',
     orOneMatch: 'Or a single match',
+    missingCount: { one: '{count} match is no longer in this calendar (see “Next match”)', other: '{count} matches are no longer in this calendar (see “Next match”)' },
+    missing: 'No longer in the federation calendar since {when}. Cancelled? Remove it, or the vote will open anyway.',
+    missingRemove: 'Remove this match',
+    missingRemoveConfirm: "Remove this match? The vote won't open. If it comes back in the calendar, it will be scheduled again.",
+    missingRemoved: 'Match removed',
   },
 
   nextMatch: {

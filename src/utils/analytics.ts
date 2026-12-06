@@ -106,6 +106,7 @@ export const EVENTS = {
   ICAL_FEED_ADDED:            'ical_feed_added',
   ICAL_FEED_SYNCED:           'ical_feed_synced',
   ICAL_FEED_REMOVED:          'ical_feed_removed',
+  ICAL_MATCH_REMOVED:         'ical_match_removed',
   NEXT_MATCH_SCHEDULED:       'next_match_scheduled',
   NEXT_MATCH_DISMISSED:       'next_match_dismissed',
   PUSH_ENABLED:               'push_enabled',

@@ -55,6 +55,9 @@ export const fr = {
       icalNotFound: 'Calendrier introuvable.',
       icalBadTeam: 'Composition introuvable.',
       icalUpdateFailed: 'Mise à jour impossible pour le moment.',
+      icalSportlinkHelpPage: 'Ce lien Sportlink ne contient pas ton calendrier : copie le lien du bouton « Ajouter au Apple Calendar », ou un lien qui contient « token= ».',
+      icalSportlinkToken: 'Ce lien Sportlink est incomplet : copie un lien qui contient « token= ».',
+      icalExpired: 'Ce lien de calendrier a expiré ou n’est plus valide : colle un nouveau lien.',
       playerAbsent: 'Joueur absent de ce match.',
       voteClosed: 'Le vote est clôturé pour ce match.',
       voteIncomplete: 'Vote incomplet.',
@@ -936,7 +939,7 @@ export const fr = {
 
   ical: {
     intro: "Colle le lien iCal de ton équipe (Sportlink, fédération, club). Si un match est déplacé, il suit tout seul.",
-    where: 'Le lien se trouve souvent sous « Agenda » ou « S’abonner au calendrier ».',
+    where: 'Hockey Belgium : « Lier le programme », puis le bouton « Ajouter au Apple Calendar » de l’e-mail Sportlink. Ailleurs, souvent sous « Agenda ».',
     urlLabel: 'Lien du calendrier (iCal)',
     urlPlaceholder: 'https://… ou webcal://…',
     urlMissing: 'Colle le lien du calendrier.',
@@ -949,7 +952,7 @@ export const fr = {
     lastError: 'Dernière lecture impossible : {error}',
     syncNow: 'Relire maintenant',
     upToDate: 'Calendrier à jour : rien n’a changé',
-    synced: 'Calendrier relu : {added} ajouté(s), {moved} déplacé(s), {removed} retiré(s)',
+    synced: 'Calendrier relu : {added} ajouté(s), {moved} déplacé(s), {missing} disparu(s)',
     remove: 'Ne plus suivre',
     removeConfirm: 'Ne plus suivre ce calendrier ? Ses matchs à venir sont retirés ; les votes déjà faits restent.',
     removed: 'Calendrier retiré',
@@ -957,8 +960,13 @@ export const fr = {
     cardTitle: 'Importer le calendrier de la fédération',
     cardSub: 'Toute la saison, mise à jour toute seule',
     syncing: 'Lecture…',
-    autoSync: 'Relu deux fois par jour',
+    autoSync: 'Relu toutes les 3 h, toutes les 30 min les jours de match',
     orOneMatch: 'Ou un seul match',
+    missingCount: { one: '{count} match n’est plus dans ce calendrier (voir « Prochain match »)', other: '{count} matchs ne sont plus dans ce calendrier (voir « Prochain match »)' },
+    missing: 'N’est plus dans le calendrier de la fédération depuis le {when}. Annulé ? Retire-le, sinon le vote s’ouvrira quand même.',
+    missingRemove: 'Retirer ce match',
+    missingRemoveConfirm: 'Retirer ce match ? Le vote ne s’ouvrira pas. S’il revient dans le calendrier, il sera reprogrammé.',
+    missingRemoved: 'Match retiré',
   },
 
   nextMatch: {

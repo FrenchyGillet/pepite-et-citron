@@ -265,7 +265,7 @@ export const demoAPI: API = {
         id: s.id, label: s.label, starts_at: s.starts_at, weekday: s.weekday, start_time: s.start_time,
         timezone: s.timezone, team_id: s.team_id, pepite_count: s.pepite_count, interval_weeks: s.interval_weeks,
         next_kick_off: kickOff.toISOString(), opens_at: new Date(kickOff.getTime() + delay * 60_000).toISOString(),
-        feed_id: s.feed_id ?? null,
+        feed_id: s.feed_id ?? null, missing_since: s.missing_since ?? null,
       }] : [];
     });
     return Promise.resolve(upcoming.sort((a, b) => a.opens_at.localeCompare(b.opens_at)));
@@ -311,6 +311,12 @@ export const demoAPI: API = {
   // calendar of three Saturday matches and applies sync_ical_feed's rules.
   getIcalFeeds: () => Promise.resolve(demoState.icalFeeds.map(f => ({ ...f }))),
   addIcalFeed: (_orgId, input) => {
+    // The Sportlink email's « Outlook ou Google » buttons: a help page without token (20260030).
+    if (/sportlink\.(com|nl)\//i.test(input.url) && !/[?&]token=/i.test(input.url)) {
+      return Promise.reject(new Error(/sportlink\.(com|nl)\/agenda\b/i.test(input.url)
+        ? "Ce lien Sportlink ne contient pas ton calendrier : copie le lien du bouton « Ajouter au Apple Calendar », ou un lien qui contient « token= »."
+        : "Ce lien Sportlink est incomplet : copie un lien qui contient « token= »."));
+    }
     if (!/^(https?|webcals?):\/\/[^\s/]+\.[^\s]+$/i.test(input.url.trim())) {
       return Promise.reject(new Error("Ce lien n'est pas un lien de calendrier (https:// ou webcal://)."));
     }
@@ -332,13 +338,13 @@ export const demoAPI: API = {
       });
       day.setDate(day.getDate() + 7);
     }
-    return Promise.resolve({ added: 3, moved: 0, removed: 0 });
+    return Promise.resolve({ added: 3, moved: 0, missing: 0 });
   },
   syncIcalFeed: (_orgId, feedId) => {
     const feed = demoState.icalFeeds.find(f => f.id === feedId);
     if (!feed) return Promise.reject(new Error("Calendrier introuvable."));
     feed.last_synced_at = new Date().toISOString();
-    return Promise.resolve({ added: 0, moved: 0, removed: 0 });
+    return Promise.resolve({ added: 0, moved: 0, missing: 0 });
   },
   removeIcalFeed: (_orgId, feedId) => {
     demoState.icalFeeds = demoState.icalFeeds.filter(f => f.id !== feedId);
