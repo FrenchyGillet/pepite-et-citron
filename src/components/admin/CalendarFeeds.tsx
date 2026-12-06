@@ -3,7 +3,7 @@ import { getLang, t } from '@/i18n';
 import { track, EVENTS } from '@/utils/analytics';
 import { humanizeError } from '@/utils/errors';
 import { formatKickOff } from '@/utils/schedule';
-import { useIcalFeeds } from '@/hooks/queries';
+import { useIcalFeeds, useUpcomingSchedules } from '@/hooks/queries';
 import { useAddIcalFeed, useRemoveIcalFeed, useSyncIcalFeed } from '@/hooks/mutations';
 import type { IcalFeed, IcalSyncResult, Team } from '@/types';
 import type { ConfirmFn, Notify } from './shared';
@@ -21,8 +21,8 @@ const smallLink = {
   fontSize: 13, fontWeight: 600, color: 'var(--label2)',
 } as const;
 
-function syncMessage({ added, moved, removed }: IcalSyncResult): string {
-  return added + moved + removed === 0 ? t('ical.upToDate') : t('ical.synced', { added, moved, removed });
+function syncMessage({ added, moved, missing }: IcalSyncResult): string {
+  return added + moved + missing === 0 ? t('ical.upToDate') : t('ical.synced', { added, moved, missing });
 }
 
 /**
@@ -32,6 +32,9 @@ function syncMessage({ added, moved, removed }: IcalSyncResult): string {
  */
 export function CalendarFeeds({ orgId, teams, notify, confirm }: CalendarFeedsProps) {
   const { data: feeds = [] } = useIcalFeeds(orgId);
+  // Matches gone from a calendar (20260030), shown in « Prochain match ».
+  const { data: schedules = [] } = useUpcomingSchedules(orgId);
+  const missingIn = (feed: IcalFeed) => schedules.filter(s => s.feed_id === feed.id && s.missing_since).length;
   const addFeed = useAddIcalFeed(orgId);
   const syncFeed = useSyncIcalFeed(orgId);
   const removeFeed = useRemoveIcalFeed(orgId);
@@ -59,7 +62,7 @@ export function CalendarFeeds({ orgId, teams, notify, confirm }: CalendarFeedsPr
 
   const sync = (feed: IcalFeed) => syncFeed.mutate(feed.id, {
     onSuccess: (result) => {
-      track(EVENTS.ICAL_FEED_SYNCED, { changes: result.added + result.moved + result.removed });
+      track(EVENTS.ICAL_FEED_SYNCED, { changes: result.added + result.moved + result.missing });
       notify(syncMessage(result));
     },
     onError: (err) => notify(humanizeError(err)),
@@ -89,6 +92,11 @@ export function CalendarFeeds({ orgId, teams, notify, confirm }: CalendarFeedsPr
             ) : (
               <div className="row-sub">
                 {feed.last_synced_at ? t('ical.lastSync', { when: formatKickOff(feed.last_synced_at) }) : t('ical.autoSync')}
+              </div>
+            )}
+            {missingIn(feed) > 0 && (
+              <div role="status" className="row-sub" style={{ color: 'var(--red)' }}>
+                {t('ical.missingCount', { count: missingIn(feed) })}
               </div>
             )}
             <div style={{ display: 'flex', gap: 18, marginTop: 4 }}>

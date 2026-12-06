@@ -45,6 +45,7 @@ export interface DemoSchedule extends MatchScheduleInput {
   /** The federation calendar and event it comes from (20260029). */
   feed_id?: number | null;
   source_uid?: string | null;
+  missing_since?: string | null;
 }
 
 /** Days from one local date to another, DST-proof. */

@@ -5,12 +5,15 @@ export interface FeedRow {
   id: number;
   org_id: string;
   url: string;
+  calendar_name?: string | null;
+  last_error?: string | null;
 }
 
+/** missing: matches no longer in the calendar, kept and flagged (20260030). */
 export interface SyncCounts {
   added: number;
   moved: number;
-  removed: number;
+  missing: number;
 }
 
 /** Applies a calendar already read to its feed (sync_ical_feed, 20260029). */
@@ -20,7 +23,7 @@ export async function applyCalendar(feedId: number, calendar: Calendar): Promise
   });
   if (error) throw new Error(`sync_ical_feed: ${error.message}`);
   const row = (Array.isArray(data) ? data[0] : data) as Partial<SyncCounts> | null;
-  return { added: row?.added ?? 0, moved: row?.moved ?? 0, removed: row?.removed ?? 0 };
+  return { added: row?.added ?? 0, moved: row?.moved ?? 0, missing: row?.missing ?? 0 };
 }
 
 /**
@@ -42,15 +45,31 @@ export async function syncFeed(feed: FeedRow): Promise<SyncCounts> {
   }
 }
 
-/** The cron's share: the calendars not read for 12 h (a few per run). */
-export async function syncDueFeeds(limit = 5): Promise<{ synced: number; failed: number }> {
+export interface DueSyncResult {
+  synced: number;
+  failed: number;
+  /** Feeds whose link has just expired (it was fine before): tell the admins, once. */
+  expired: FeedRow[];
+}
+
+/**
+ * The cron's share: the calendars due (ical_feeds_due, 20260030: every 3 h,
+ * every 30 min on a match day), a few per run.
+ */
+export async function syncDueFeeds(limit = 5): Promise<DueSyncResult> {
   const { data, error } = await supabase.rpc('ical_feeds_due', { p_limit: limit });
   if (error) {
     console.error('ical_feeds_due:', error);
-    return { synced: 0, failed: 0 };
+    return { synced: 0, failed: 0, expired: [] };
   }
+  const feeds = (data ?? []) as FeedRow[];
   // In parallel: the run stays within one read's timeout (8 s).
-  const results = await Promise.allSettled(((data ?? []) as FeedRow[]).map(feed => syncFeed(feed)));
+  const results = await Promise.allSettled(feeds.map(feed => syncFeed(feed)));
   const synced = results.filter(r => r.status === 'fulfilled').length;
-  return { synced, failed: results.length - synced };
+  const expired = feeds.filter((feed, i) => {
+    const r = results[i];
+    return r.status === 'rejected' && r.reason instanceof CalendarError && r.reason.code === 'expired'
+      && feed.last_error !== ICAL_ERRORS.expired;
+  });
+  return { synced, failed: results.length - synced, expired };
 }

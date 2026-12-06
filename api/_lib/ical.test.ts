@@ -1,4 +1,10 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
+
+// Every host of these tests resolves to a public address (see sportlink.test.ts).
+vi.mock('node:dns/promises', () => {
+  const lookup = vi.fn().mockResolvedValue([{ address: '93.184.216.34', family: 4 }]);
+  return { lookup, default: { lookup } };
+});
 import { CalendarError, fetchCalendar, normalizeFeedUrl, parseCalendar, zonedTimeToUtc } from './ical';
 
 const NOW = new Date('2026-09-01T10:00:00Z');
@@ -99,14 +105,14 @@ describe('zonedTimeToUtc', () => {
 
 describe('normalizeFeedUrl', () => {
   it('keeps an https link and turns webcal:// and http:// into https://', () => {
-    expect(normalizeFeedUrl(' https://purl.sportlink.nl/ical/team?token=abc ')).toBe('https://purl.sportlink.nl/ical/team?token=abc');
-    expect(normalizeFeedUrl('webcal://purl.sportlink.nl/ical/team?token=abc')).toBe('https://purl.sportlink.nl/ical/team?token=abc');
+    expect(normalizeFeedUrl(' https://club.example.org/cal.ics?key=abc ')).toBe('https://club.example.org/cal.ics?key=abc');
+    expect(normalizeFeedUrl('webcal://club.example.org/cal.ics')).toBe('https://club.example.org/cal.ics');
     expect(normalizeFeedUrl('http://example.org/cal.ics')).toBe('https://example.org/cal.ics');
   });
 
   it('unwraps an Outlook safelink copied from an email', () => {
-    const safelink = 'https://emea01.safelinks.protection.outlook.com/?url=https%3A%2F%2Fpurl.sportlink.nl%2Fical%2Fteam%3Ftoken%3Dabc&data=05%7C02&reserved=0';
-    expect(normalizeFeedUrl(safelink)).toBe('https://purl.sportlink.nl/ical/team?token=abc');
+    const safelink = 'https://emea01.safelinks.protection.outlook.com/?url=https%3A%2F%2Fclub.example.org%2Fcal.ics&data=05%7C02&reserved=0';
+    expect(normalizeFeedUrl(safelink)).toBe('https://club.example.org/cal.ics');
   });
 
   it('refuses local hosts, IP addresses, credentials, ports and other schemes', () => {
@@ -129,12 +135,12 @@ describe('fetchCalendar', () => {
 
   it('follows a redirect to a public https host', async () => {
     const fetchMock = vi.fn()
-      .mockResolvedValueOnce(response(302, '', { location: 'https://cdn.sportlink.nl/feed.ics' }))
+      .mockResolvedValueOnce(response(302, '', { location: 'https://cdn.example.net/feed.ics' }))
       .mockResolvedValueOnce(response(200, SPORTLINK));
     vi.stubGlobal('fetch', fetchMock);
-    const cal = await fetchCalendar('https://purl.sportlink.nl/ical/team?token=abc', NOW);
+    const cal = await fetchCalendar('https://club.example.org/cal.ics', NOW);
     expect(cal.events).toHaveLength(2);
-    expect(fetchMock.mock.calls[1][0]).toBe('https://cdn.sportlink.nl/feed.ics');
+    expect(fetchMock.mock.calls[1][0]).toBe('https://cdn.example.net/feed.ics');
   });
 
   it('refuses a redirect to a local host', async () => {

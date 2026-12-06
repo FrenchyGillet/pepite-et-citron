@@ -119,6 +119,8 @@ export interface MatchSchedule {
   opens_at: string;
   /** The federation calendar it comes from (20260029), or null. */
   feed_id?: EntityId | null;
+  /** No longer in that calendar since then (20260030): kept until removed by hand. */
+  missing_since?: string | null;
 }
 
 /** A federation calendar the team follows (20260029). Admins only. */
@@ -143,7 +145,8 @@ export interface IcalFeedInput {
 export interface IcalSyncResult {
   added: number;
   moved: number;
-  removed: number;
+  /** Matches to come no longer in the calendar: flagged, not removed (20260030). */
+  missing: number;
 }
 
 export interface MatchScheduleInput {

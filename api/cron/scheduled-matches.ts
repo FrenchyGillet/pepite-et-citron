@@ -12,8 +12,10 @@
  *   - blocked: the occurrence was skipped because the previous vote is still
  *     open or being revealed. Only the organiser and the captains are told.
  * Push to devices, email to members who did not unsubscribe (20260018).
- * Then it reads again a few federation calendars (20260029) not read for
- * 12 h, so a match the federation moves follows on its own.
+ * Then it reads again a few federation calendars (20260029) that are due
+ * (20260030: every 3 h, every 30 min on a match day), so a match the
+ * federation moves follows on its own. A calendar link that has just expired
+ * is told to the admins once (they alone can see and replace the link).
  * Messages are French, as every server-side message for now.
  */
 import { timingSafeEqual } from 'node:crypto';
@@ -24,7 +26,7 @@ import { unsubscribeUrl } from '../_lib/unsubscribe.js';
 import { emailProvider, sendEmails, type OutgoingEmail } from '../_lib/email.js';
 import { pushToOrg } from '../_lib/push.js';
 import { renderVoteOpenEmail } from '../_lib/voteOpenEmail.js';
-import { syncDueFeeds } from '../_lib/icalSync.js';
+import { syncDueFeeds, type FeedRow } from '../_lib/icalSync.js';
 
 const APP_URL = process.env.VITE_APP_URL || 'https://pepite-citron.com';
 
@@ -75,44 +77,95 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const { sent: emailed } = emails.length && emailProvider() ? await sendEmails(emails) : { sent: 0 };
 
   // After the votes: a slow federation site must never delay them.
-  const calendars = await syncDueFeeds().catch((err: unknown) => {
+  const { expired, ...calendars } = await syncDueFeeds().catch((err: unknown) => {
     console.error('syncDueFeeds:', err);
-    return { synced: 0, failed: 0 };
+    return { synced: 0, failed: 0, expired: [] as FeedRow[] };
   });
+  let expiredTold = 0;
+  for (const feed of expired) {
+    try {
+      const told = await notifyExpiredFeed(feed);
+      expiredTold += told.pushed;
+      if (told.emails.length && emailProvider()) expiredTold += (await sendEmails(told.emails)).sent;
+    } catch (err) {
+      console.error(`expired feed ${feed.id}:`, err);
+    }
+  }
 
   return res.status(200).json({
     opened:  items.filter(i => i.status === 'opened').length,
     blocked: items.filter(i => i.status === 'blocked').length,
-    pushed, emailed, calendars,
+    pushed, emailed, calendars: { ...calendars, expired: expired.length, expiredTold },
   });
 }
 
-async function notify(item: WorkItem): Promise<{ pushed: number; emails: OutgoingEmail[] }> {
-  const [{ data: org }, { data: members }, { data: optedOut }] = await Promise.all([
-    supabase.from('organizations').select('name, slug').eq('id', item.org_id).maybeSingle(),
-    supabase.rpc('get_org_members', { target_org_id: item.org_id }),
-    supabase.from('org_members').select('user_id').eq('org_id', item.org_id).eq('email_notifications', false),
-  ]);
-  if (!org) return { pushed: 0, emails: [] };
+interface OrgContext {
+  orgName: string;
+  slug: string | null;
+  members: Member[];
+  /** Members who turned team emails off (20260018). */
+  noEmail: Set<string>;
+}
 
-  const all      = (members ?? []) as Member[];
-  const runners  = all.filter(m => m.role === 'admin' || m.role === 'captain');
+async function orgContext(orgId: string): Promise<OrgContext | null> {
+  const [{ data: org }, { data: members }, { data: optedOut }] = await Promise.all([
+    supabase.from('organizations').select('name, slug').eq('id', orgId).maybeSingle(),
+    supabase.rpc('get_org_members', { target_org_id: orgId }),
+    supabase.from('org_members').select('user_id').eq('org_id', orgId).eq('email_notifications', false),
+  ]);
+  if (!org) return null;
+  return {
+    orgName: (org as { name: string }).name ?? '',
+    slug: (org as { slug: string | null }).slug,
+    members: (members ?? []) as Member[],
+    noEmail: new Set(((optedOut ?? []) as Array<{ user_id: string }>).map(m => m.user_id)),
+  };
+}
+
+function emailsTo(ctx: OrgContext, orgId: string, list: Member[], subject: string,
+                  html: (unsubscribe: string) => string): OutgoingEmail[] {
+  return list.filter((m): m is Member & { email: string } => !!m.email && !ctx.noEmail.has(m.user_id)).map(m => {
+    const unsubscribe = unsubscribeUrl(APP_URL, m.user_id, orgId);
+    return {
+      to: m.email, subject, html: html(unsubscribe),
+      headers: { 'List-Unsubscribe': `<${unsubscribe}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
+    };
+  });
+}
+
+/** The team's calendar link expired (Sportlink 401): the admins paste a new one. */
+async function notifyExpiredFeed(feed: FeedRow): Promise<{ pushed: number; emails: OutgoingEmail[] }> {
+  const ctx = await orgContext(feed.org_id);
+  if (!ctx) return { pushed: 0, emails: [] };
+  const admins = ctx.members.filter(m => m.role === 'admin');
+  const name = feed.calendar_name ? `« ${feed.calendar_name} »` : 'de l’équipe';
+  const title = '📆 Lien du calendrier expiré';
+  const body = `Le lien du calendrier ${name} a expiré : les matchs déjà programmés restent, mais les changements de la fédération ne suivent plus. Colle un nouveau lien dans l’Admin.`;
+  const pushed = await pushToOrg(feed.org_id,
+    { type: 'calendar_expired', title, body, url: `${APP_URL}/admin` },
+    { userIds: admins.map(m => m.user_id) });
+  return {
+    pushed,
+    emails: emailsTo(ctx, feed.org_id, admins, title, unsubscribe =>
+      renderOrganiserEmail({ orgName: ctx.orgName, title, body, ctaUrl: `${APP_URL}/admin`, ctaLabel: 'Ouvrir l’Admin', unsubscribe })),
+  };
+}
+
+async function notify(item: WorkItem): Promise<{ pushed: number; emails: OutgoingEmail[] }> {
+  const ctx = await orgContext(item.org_id);
+  if (!ctx) return { pushed: 0, emails: [] };
+
+  const all       = ctx.members;
+  const runners   = all.filter(m => m.role === 'admin' || m.role === 'captain');
   const runnerIds = runners.map(m => m.user_id);
-  const noEmail  = new Set(((optedOut ?? []) as Array<{ user_id: string }>).map(m => m.user_id));
-  const orgName  = (org as { name: string }).name ?? '';
-  const slug     = (org as { slug: string | null }).slug;
-  const voteUrl  = slug ? `${APP_URL}/vote?org=${encodeURIComponent(slug)}` : `${APP_URL}/vote`;
-  const day      = matchDay(item.kick_off, item.timezone);
-  const label    = item.label ?? `le match de ${day}`;
+  const orgName   = ctx.orgName;
+  const slug      = ctx.slug;
+  const voteUrl   = slug ? `${APP_URL}/vote?org=${encodeURIComponent(slug)}` : `${APP_URL}/vote`;
+  const day       = matchDay(item.kick_off, item.timezone);
+  const label     = item.label ?? `le match de ${day}`;
 
   const emailTo = (list: Member[], subject: string, html: (unsubscribe: string) => string): OutgoingEmail[] =>
-    list.filter((m): m is Member & { email: string } => !!m.email && !noEmail.has(m.user_id)).map(m => {
-      const unsubscribe = unsubscribeUrl(APP_URL, m.user_id, item.org_id);
-      return {
-        to: m.email, subject, html: html(unsubscribe),
-        headers: { 'List-Unsubscribe': `<${unsubscribe}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
-      };
-    });
+    emailsTo(ctx, item.org_id, list, subject, html);
 
   if (item.status === 'blocked') {
     const body = `Le vote de ${day} n'a pas été ouvert : dévoile ou clos d'abord le vote précédent.`;

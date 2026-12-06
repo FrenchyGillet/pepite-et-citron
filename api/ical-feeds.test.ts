@@ -12,13 +12,19 @@ const { mockGetUser, mockFrom, mockRpc } = vi.hoisted(() => ({
 vi.mock('@supabase/supabase-js', () => ({
   createClient: () => ({ auth: { getUser: mockGetUser }, from: mockFrom, rpc: mockRpc }),
 }));
+vi.mock('node:dns/promises', () => {
+  const lookup = vi.fn().mockResolvedValue([{ address: '93.184.216.34', family: 4 }]);
+  return { lookup, default: { lookup } };
+});
 
 import { makeChain, makeFrom, makeReq, makeRes } from './_lib/testUtils';
 import handler from './ical-feeds';
 
 const ICS = 'BEGIN:VCALENDAR\nX-WR-CALNAME:Lions H1\nBEGIN:VEVENT\nUID:m1\nDTSTART:20991010T180000Z\nSUMMARY:Lions - Dragons\nEND:VEVENT\nEND:VCALENDAR';
 const EMPTY = 'BEGIN:VCALENDAR\nEND:VCALENDAR';
-const URL = 'https://purl.sportlink.nl/ical/team?token=abc';
+const TOKEN = 'abcdef1234567890';
+/** A Sportlink link is saved and read as this address, rebuilt from its token (20260030). */
+const URL = `https://data.sportlink.com/ical-team?token=${TOKEN}`;
 
 const calendarResponse = (body: string) =>
   ({ ok: true, status: 200, headers: { get: () => null }, text: () => Promise.resolve(body) });
@@ -54,7 +60,7 @@ describe('POST /api/ical-feeds', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockGetUser.mockResolvedValue({ data: { user: { id: 'admin-1' } }, error: null });
-    mockRpc.mockResolvedValue({ data: [{ added: 1, moved: 0, removed: 0 }], error: null });
+    mockRpc.mockResolvedValue({ data: [{ added: 1, moved: 0, missing: 0 }], error: null });
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(calendarResponse(ICS)));
   });
   afterEach(() => vi.unstubAllGlobals());
@@ -69,10 +75,10 @@ describe('POST /api/ical-feeds', () => {
 
   it('adds a calendar: reads it, saves it, schedules its matches', async () => {
     const feeds = setup();
-    const res = await post({ action: 'add', orgId: 'org-1', url: `webcal://purl.sportlink.nl/ical/team?token=abc`, pepiteCount: 2, locale: 'nl' });
+    const res = await post({ action: 'add', orgId: 'org-1', url: `webcal://purl.sportlink.nl/ical/team?token=${TOKEN}`, pepiteCount: 2, locale: 'nl' });
 
     expect(res.statusCode).toBe(200);
-    expect(res.body).toMatchObject({ feed: { id: 9 }, added: 1, moved: 0, removed: 0 });
+    expect(res.body).toMatchObject({ feed: { id: 9 }, added: 1, moved: 0, missing: 0 });
     expect(global.fetch).toHaveBeenCalledWith(URL, expect.anything());
     expect(feeds.insert).toHaveBeenCalledWith(expect.objectContaining({
       org_id: 'org-1', url: URL, pepite_count: 2, locale: 'nl', calendar_name: 'Lions H1', team_id: null,
@@ -99,6 +105,28 @@ describe('POST /api/ical-feeds', () => {
     expect(feeds.insert).not.toHaveBeenCalled();
   });
 
+  it('explains the Sportlink help page link, without reading anything', async () => {
+    const feeds = setup();
+    const res = await post({ action: 'add', orgId: 'org-1', url: 'https://purl.sportlink.nl/agenda/' });
+    expect(res.statusCode).toBe(422);
+    expect(res.body).toEqual({ error: expect.stringContaining('Ajouter au Apple Calendar') });
+    expect(global.fetch).not.toHaveBeenCalled();
+    expect(feeds.insert).not.toHaveBeenCalled();
+  });
+
+  it('refuses an invalid Sportlink token, and says when Sportlink refuses it (401)', async () => {
+    setup();
+    const malformed = await post({ action: 'add', orgId: 'org-1', url: 'https://data.sportlink.com/ical-team?token=NOPE' });
+    expect(malformed.statusCode).toBe(422);
+    expect(global.fetch).not.toHaveBeenCalled();
+
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 401, headers: { get: () => null },
+      text: () => Promise.resolve('{"error":{"message":"Invalid or expired token","code":4011}}') }));
+    const expired = await post({ action: 'add', orgId: 'org-1', url: URL });
+    expect(expired.statusCode).toBe(422);
+    expect(expired.body).toEqual({ error: expect.stringContaining('a expiré') });
+  });
+
   it('refuses a calendar already followed, a sixth one, or a line-up of another team', async () => {
     setup({ feeds: { list: [{ id: 1, url: URL }] } });
     expect((await post({ action: 'add', orgId: 'org-1', url: URL })).statusCode).toBe(409);
@@ -112,10 +140,10 @@ describe('POST /api/ical-feeds', () => {
 
   it('reads a calendar again on demand', async () => {
     setup({ feeds: { feed: { id: 9, org_id: 'org-1', url: URL } } });
-    mockRpc.mockResolvedValue({ data: [{ added: 0, moved: 2, removed: 1 }], error: null });
+    mockRpc.mockResolvedValue({ data: [{ added: 0, moved: 2, missing: 1 }], error: null });
     const res = await post({ action: 'sync', orgId: 'org-1', feedId: 9 });
     expect(res.statusCode).toBe(200);
-    expect(res.body).toEqual({ added: 0, moved: 2, removed: 1 });
+    expect(res.body).toEqual({ added: 0, moved: 2, missing: 1 });
   });
 
   it('keeps the season when the calendar comes back empty, and says so', async () => {
@@ -125,6 +153,16 @@ describe('POST /api/ical-feeds', () => {
     expect(res.statusCode).toBe(422);
     expect(mockRpc).not.toHaveBeenCalledWith('sync_ical_feed', expect.anything());
     expect(feeds.update).toHaveBeenCalledWith(expect.objectContaining({ last_error: 'Aucun match à venir dans ce calendrier.' }));
+  });
+
+  it('keeps every scheduled match when Sportlink is down, and records why', async () => {
+    const feeds = setup({ feeds: { feed: { id: 9, org_id: 'org-1', url: URL } } });
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 503, headers: { get: () => null }, text: () => Promise.resolve('') }));
+    const res = await post({ action: 'sync', orgId: 'org-1', feedId: 9 });
+    expect(res.statusCode).toBe(422);
+    expect(mockRpc).not.toHaveBeenCalledWith('sync_ical_feed', expect.anything());
+    expect(feeds.delete).not.toHaveBeenCalled();
+    expect(feeds.update).toHaveBeenCalledWith(expect.objectContaining({ last_error: 'Calendrier injoignable : vérifie le lien.' }));
   });
 
   it('removes a calendar of the team, and only of the team', async () => {

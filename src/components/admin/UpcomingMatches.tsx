@@ -65,6 +65,19 @@ export function UpcomingMatches({ orgId, notify, confirm, canManage, canOpenNow,
     onError: (err) => notify(humanizeError(err)),
   });
 
+  // Gone from its federation calendar (20260030): cancelled, most likely.
+  // Removed for good: if it comes back in the calendar, it is scheduled again.
+  const removeMissing = async (s: MatchSchedule) => {
+    if (!(await confirm({
+      message: t('ical.missingRemoveConfirm'),
+      confirmLabel: t('ical.missingRemove'), cancelLabel: t('schedule.keep'), danger: true,
+    }))) return;
+    deleteSchedule.mutate(s.id, {
+      onSuccess: () => { track(EVENTS.ICAL_MATCH_REMOVED); notify(t('ical.missingRemoved')); },
+      onError: (err) => notify(humanizeError(err)),
+    });
+  };
+
   const cancel = async (s: MatchSchedule) => {
     const weekly = s.weekday != null;
     if (!(await confirm({
@@ -78,13 +91,17 @@ export function UpcomingMatches({ orgId, notify, confirm, canManage, canOpenNow,
     });
   };
 
+  // The next match, plus any match gone from its calendar: the organiser must see it.
+  const shown = showOthers ? schedules : schedules.filter((s, i) => i === 0 || !!s.missing_since);
+  const hidden = schedules.length - schedules.filter((s, i) => i === 0 || !!s.missing_since).length;
+
   return (
     <div style={below ? { marginTop: 16 } : { marginBottom: 20 }}>
       {below
         ? <p style={sectionLabelStyle}>{t('schedule.nextMatch')}</p>
         : <h2 style={sectionTitleStyle}>{t('schedule.nextMatch')}</h2>}
       <div className="group">
-        {(showOthers ? schedules : schedules.slice(0, 1)).map(s => {
+        {shown.map(s => {
           const weekly = s.weekday != null && s.start_time != null;
           // From a federation calendar (20260029): skipped, never deleted, or
           // the next read of the calendar would bring it back.
@@ -104,6 +121,11 @@ export function UpcomingMatches({ orgId, notify, confirm, canManage, canOpenNow,
             <div key={String(s.id)} style={{ padding: '14px 16px' }}>
               <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--label)' }}>{weekly ? '🔁 ' : fromCalendar ? '🔗 ' : '📅 '}{title}</div>
               <div style={{ fontSize: 13, color: 'var(--label3)', marginTop: 2 }}>{sub}</div>
+              {s.missing_since && (
+                <div role="status" style={{ fontSize: 13, color: 'var(--red)', marginTop: 6, lineHeight: 1.4 }}>
+                  ⚠️ {t('ical.missing', { when: formatKickOff(s.missing_since) })}
+                </div>
+              )}
               {canManage && (
                 <>
                   {canOpenNow && (
@@ -123,6 +145,12 @@ export function UpcomingMatches({ orgId, notify, confirm, canManage, canOpenNow,
                         {t(weekly ? 'schedule.stopSeries' : 'schedule.cancel')}
                       </button>
                     )}
+                    {fromCalendar && s.missing_since && (
+                      <button style={{ ...linkStyle, color: 'var(--red)' }} disabled={deleteSchedule.isPending}
+                        onClick={() => void removeMissing(s)}>
+                        {t('ical.missingRemove')}
+                      </button>
+                    )}
                   </div>
                 </>
               )}
@@ -130,13 +158,13 @@ export function UpcomingMatches({ orgId, notify, confirm, canManage, canOpenNow,
           );
         })}
       </div>
-      {schedules.length > 1 && (
+      {hidden > 0 && (
         <button aria-expanded={showOthers} onClick={() => setShowOthers(o => !o)} style={{
           display: 'block', margin: '-4px auto 0', padding: '8px 12px',
           background: 'none', border: 'none', cursor: 'pointer',
           fontSize: 13, color: 'var(--label3)', textDecoration: 'underline',
         }}>
-          {showOthers ? t('schedule.hideOthers') : t('schedule.moreScheduled', { count: schedules.length - 1 })}
+          {showOthers ? t('schedule.hideOthers') : t('schedule.moreScheduled', { count: hidden })}
         </button>
       )}
     </div>
