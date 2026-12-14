@@ -15,9 +15,15 @@
 --      calendar, that has the same title and kick-off; failing that, the only
 --      such match with the same title, moved to the new kick-off (a match
 --      put off whose UID changed). It is added only when nothing matches.
+--      A match the organiser removed by hand (skip_next_occurrence: kept,
+--      marked done) also takes the new UID, at the same title and kick-off
+--      only, so it does not come back at the next read. Given another date,
+--      it is added again: better a match to remove twice than one nobody
+--      sees.
 --      Same signature and result (added, moved, missing).
 --
--- Deploy order: either (the /api does not change).
+-- Deploy order: either (the /api does not change). Can be run again in full:
+-- every step gives the same result the second time.
 
 -- ── H1 ──────────────────────────────────────────────────────────────────────
 delete from match_schedules ms
@@ -55,7 +61,8 @@ begin
   end if;
 
   -- Re-keyed, same kick-off: a match no longer known by its UID takes the UID
-  -- of an unknown event with the same title and kick-off (one to one).
+  -- of an unknown event with the same title and kick-off (one to one). Those
+  -- removed by hand come last: they take the UID only when no other match does.
   with ev as (
     select e.uid, e.starts_at, nullif(left(btrim(e.label), 100), '') as label
       from jsonb_to_recordset(p_events) as e(uid text, starts_at timestamptz, label text)
@@ -67,9 +74,9 @@ begin
   ), orphan as (
     select ms.id, ms.label, ms.starts_at,
            row_number() over (partition by coalesce(ms.label, ''), ms.starts_at
-                              order by (ms.missing_since is null) desc, ms.id desc) as rn
+                              order by (ms.last_opened_on is null) desc, (ms.missing_since is null) desc, ms.id desc) as rn
       from match_schedules ms
-     where ms.feed_id = f.id and ms.last_opened_on is null and ms.starts_at > now()
+     where ms.feed_id = f.id and ms.starts_at > now()
        and not exists (select 1 from ev where ev.uid = ms.source_uid)
   )
   update match_schedules ms set source_uid = fr.uid, missing_since = null
@@ -161,7 +168,7 @@ grant  execute on function sync_ical_feed(bigint, jsonb, text) to service_role;
 
 -- Verification (one statement): expect guard_ok and sync_ok true, duplicates_left 0.
 -- select exists (select 1 from pg_indexes where indexname = 'match_schedules_feed_match') as guard_ok,
---        (select prosrc like '%Re-keyed, same kick-off%' from pg_proc where proname = 'sync_ical_feed') as sync_ok,
+--        (select prosrc like '%removed by hand come last%' from pg_proc where proname = 'sync_ical_feed') as sync_ok,
 --        (select count(*) from (select 1 from match_schedules
 --                                where feed_id is not null and last_opened_on is null
 --                                group by feed_id, coalesce(label, ''), starts_at having count(*) > 1) d) as duplicates_left;
