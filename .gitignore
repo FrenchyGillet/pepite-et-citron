@@ -27,3 +27,4 @@ android/local.properties
 # Local files that do not belong in the repo
 .DS_Store
 *.mkv
+dist-native
