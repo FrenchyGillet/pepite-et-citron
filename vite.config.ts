@@ -82,7 +82,7 @@ const NATIVE_OUT_DIR = "dist-native";
  */
 const WEB_ONLY_FILES = [
   "landing.html", "landing.js", "guide.css", "lang-switch.css", "lang-switch.js",
-  "privacy.html", "terms.html", "robots.txt", "sitemap.xml", "manifest.webmanifest",
+  "privacy.html", "terms.html", "supprimer-mon-compte.html", "robots.txt", "sitemap.xml", "manifest.webmanifest",
   "pwa-guard.js", "guides", "en", "nl", ".well-known",
 ];
 

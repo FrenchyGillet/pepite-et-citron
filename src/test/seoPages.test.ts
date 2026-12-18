@@ -38,7 +38,7 @@ const localeOf = (pathname: string): Lang =>
   /^\/en(\/|$)/.test(pathname) ? 'en' : /^\/nl(\/|$)/.test(pathname) ? 'nl' : 'fr';
 const OG_LOCALE: Record<Lang, string> = { fr: 'fr_BE', en: 'en_GB', nl: 'nl_BE' };
 
-const LEGAL = /^\/(privacy|terms)\.html$|^\/(en|nl)\/(privacy|terms|voorwaarden)$/;
+const LEGAL = /^\/(privacy|terms)\.html$|^\/supprimer-mon-compte$|^\/(en|nl)\/(privacy|terms|voorwaarden|delete-account|account-verwijderen)$/;
 const pages = sitemapUrls.map(url => ({ url, html: read(fileFor(url.pathname)) }));
 const seoPages = pages.filter(p => !LEGAL.test(p.url.pathname));
 const known = new Set(sitemapUrls.map(u => u.pathname));

@@ -179,21 +179,15 @@
 <div class="page-wrap">
 
   <h1 class="page-title">Privacy policy</h1>
-  <p class="page-meta">Last updated: 27 April 2026</p>
-
-  <div class="highlight-box">
-    <p>
-      This English version is a translation provided for convenience. In case of discrepancy,
-      the <a href="/privacy.html" hreflang="fr" lang="fr">French version</a> prevails.
-    </p>
-  </div>
+  <p class="page-meta">Last updated: 18 December 2026</p>
 
   <!-- 1 -->
   <h2>1. Who are we?</h2>
   <p>
-    Pépite &amp; Citron is a progressive web app (PWA) that lets the members of a team
-    name the best player (⭐ Pépite) and the player who had the toughest match (🍋 Citron)
-    after each sports match.
+    Pépite &amp; Citron lets the members of a team name the best player (⭐ Pépite) and the player
+    who had the toughest match (🍋 Citron) after each sports match. The service is available on the
+    pepite-citron.com website (web app) and as an Android app distributed through Google Play.
+    This policy covers both.
   </p>
   <p>
     Publisher and data controller: <strong>François Gillet</strong>, self-employed on a complementary basis under Belgian law,
@@ -205,38 +199,53 @@
   <!-- 2 -->
   <h2>2. Data we collect</h2>
 
-  <p>We only collect the data strictly needed for the service to work:</p>
+  <p>We only collect the data the service needs to work:</p>
 
   <ul>
     <li>
-      <strong>Account data</strong> — email address and password (hashed, never stored in plain text)
-      when an admin or member account is created.
+      <strong>Account data</strong>: email address and password (hashed, never stored in clear),
+      for people who create an account (admins, and players who wish to). A player can vote without an account.
     </li>
     <li>
-      <strong>Player names</strong> — the first names you enter to build your squad.
-      We recommend using first names or nicknames rather than full names.
+      <strong>Squad</strong>: the first names or nicknames the admin enters, and the avatar (emoji and
+      colour) each player picks. We ask for a first name or a nickname, never a surname.
     </li>
     <li>
-      <strong>Votes</strong> — the voter's first name (or nickname), their choices
-      (Pépite / Citron) and any comments. Votes are anonymous for the team:
-      teammates see the choices and comments, but only the team's admins
-      see who voted for whom.
+      <strong>Votes</strong>: the voter's first name (or nickname), their picks (Pépite / Citron) and
+      any comments. Votes are anonymous within the team: teammates see the picks and comments, only
+      the team's admins see who voted for whom.
     </li>
     <li>
-      <strong>Payment data (Pro plan)</strong> — processed exclusively by Stripe.
-      We never store your bank details.
+      <strong>Matches and calendar</strong>: match names and dates. If the team follows a federation
+      calendar (iCal link), our servers read that calendar; it only contains matches, no player data.
     </li>
     <li>
-      <strong>Diagnostic data</strong> — if you have agreed to send error reports
-      (Sentry), anonymised technical information (error type, browser, page URL)
-      may be collected automatically when a bug occurs.
+      <strong>Notifications</strong>: if you turn them on, a technical identifier of your device
+      (Web Push subscription on the website, Firebase Cloud Messaging token in the Android app),
+      to tell you a vote is open.
+    </li>
+    <li>
+      <strong>Email preferences</strong>: the team emails you agree to receive.
+    </li>
+    <li>
+      <strong>Payment data (Pro plan)</strong>: on the website only, processed by Stripe. We never
+      see or store your card details. The Android app sells nothing.
+    </li>
+    <li>
+      <strong>Error reports</strong>: when something crashes, technical information (error type,
+      device, browser, screen) is sent to Sentry so we can fix it.
+    </li>
+    <li>
+      <strong>Audience measurement</strong>: on the website only, Umami counts page views anonymously,
+      with no cookie and no personal data. The Android app measures nothing.
     </li>
   </ul>
 
   <div class="highlight-box">
     <p>
-      We collect <strong>no geolocation data</strong>, no contact list
-      and no biometric information. The app contains no advertising trackers.
+      We collect <strong>no location data</strong>, no contacts, no photos and no biometric data. The
+      service has no ads and no ad trackers, and does not track you across other apps or websites.
+      We sell no data.
     </p>
   </div>
 
@@ -245,16 +254,15 @@
 
   <ul>
     <li>
-      <strong>Performance of a contract</strong> — creating and managing your account, providing the
-      voting service, processing the Pro payment.
+      <strong>Performance of the contract</strong>: creating and managing your account, providing the
+      voting service, the notifications you turned on, processing the Pro payment.
     </li>
     <li>
-      <strong>Legitimate interest</strong> — monitoring the quality of the service (Sentry error
-      reports), application security.
+      <strong>Legitimate interest</strong>: quality and security of the service (error reports, abuse
+      limits), anonymous audience measurement of the website.
     </li>
     <li>
-      <strong>Legal obligation</strong> — keeping billing data in line with
-      Belgian tax obligations (7 years).
+      <strong>Legal obligation</strong>: keeping billing records as required by Belgian tax law (7 years).
     </li>
   </ul>
 
@@ -265,30 +273,40 @@
 
   <ul>
     <li>
-      <strong>Supabase Inc.</strong> (United States) — PostgreSQL database, authentication,
-      real-time sync. Data hosted in the AWS eu-west-3 region (Paris).
+      <strong>Supabase Inc.</strong>: database, authentication, real time. Data hosted in the AWS
+      eu-west-3 region (Paris).
       <a href="https://supabase.com/privacy" target="_blank" rel="noopener">Supabase policy →</a>
     </li>
     <li>
-      <strong>Vercel Inc.</strong> (United States) — hosting of the web app.
-      Some request logs may be processed temporarily in the United States.
+      <strong>Vercel Inc.</strong> (United States): hosting of the website and server functions.
       <a href="https://vercel.com/legal/privacy-policy" target="_blank" rel="noopener">Vercel policy →</a>
     </li>
     <li>
-      <strong>Stripe Inc.</strong> (United States) — payment processing for the Pro plan.
-      Stripe is PCI-DSS Level 1 certified.
+      <strong>Resend</strong> and <strong>Brevo</strong>: sending emails (sign-in, vote open).
+      <a href="https://resend.com/legal/privacy-policy" target="_blank" rel="noopener">Resend policy →</a>
+      <a href="https://www.brevo.com/legal/privacypolicy/" target="_blank" rel="noopener">Brevo policy →</a>
+    </li>
+    <li>
+      <strong>Google (Firebase Cloud Messaging)</strong>: delivering the Android app's notifications.
+      <a href="https://firebase.google.com/support/privacy" target="_blank" rel="noopener">Firebase policy →</a>
+    </li>
+    <li>
+      <strong>Stripe</strong>: Pro plan payment, on the website.
       <a href="https://stripe.com/be/privacy" target="_blank" rel="noopener">Stripe policy →</a>
     </li>
     <li>
-      <strong>Functional Software, Inc. (Sentry)</strong> (United States) — application error
-      monitoring. Only used if <code>VITE_SENTRY_DSN</code> is configured.
+      <strong>Functional Software, Inc. (Sentry)</strong> (United States): error reports.
       <a href="https://sentry.io/privacy/" target="_blank" rel="noopener">Sentry policy →</a>
+    </li>
+    <li>
+      <strong>Umami Software</strong>: anonymous audience measurement of the website.
+      <a href="https://umami.is/privacy" target="_blank" rel="noopener">Umami policy →</a>
     </li>
   </ul>
 
   <p>
-    Transfers outside the European Union are based on the Standard Contractual Clauses
-    (SCCs) approved by the European Commission.
+    Transfers outside the European Union rely on the standard contractual clauses approved by the
+    European Commission or on the EU-US Data Privacy Framework.
   </p>
 
   <!-- 5 -->
@@ -296,25 +314,27 @@
 
   <ul>
     <li>
-      <strong>Account data</strong> — kept until the account is deleted,
-      then erased within 30 days.
+      <strong>Account data</strong>: until the account is deleted, then erased.
     </li>
     <li>
-      <strong>Vote and match data</strong> — kept as long as the team is active.
-      When you delete your account, your votes are anonymised (first name and comments
-      erased) to preserve the team's history; a team of which you are the only
-      member is deleted with its whole history. Full deletion on request.
+      <strong>Vote and match data</strong>: as long as the team exists. When you delete your account,
+      your votes are anonymised (first name and comments erased) to keep the team's history; a team
+      of which you are the only member is deleted with its whole history.
     </li>
     <li>
-      <strong>Data saved on your device</strong> — your voter first name, your
-      votes in progress and a copy of the team's data, for fast display. They are
-      erased from the device when you sign out.
+      <strong>Notification identifiers</strong>: until you turn notifications off, sign out,
+      uninstall the app or delete your account.
     </li>
     <li>
-      <strong>Billing data</strong> — 7 years from the transaction (legal obligation).
+      <strong>Data stored on your device</strong>: your session, your voter name, pending votes and a
+      copy of the team's data, for a fast display. It is erased from the device when you sign out and
+      is not included in Android backups.
     </li>
     <li>
-      <strong>Error logs (Sentry)</strong> — rolling 90 days.
+      <strong>Billing data</strong>: 7 years from the transaction (legal obligation).
+    </li>
+    <li>
+      <strong>Error reports (Sentry)</strong>: 90 days.
     </li>
   </ul>
 
@@ -322,10 +342,9 @@
   <h2>6. Security</h2>
 
   <p>
-    Communications between your device and our servers are encrypted over HTTPS (TLS 1.2+).
-    Passwords are hashed with bcrypt by Supabase Auth before being stored.
-    PostgreSQL Row-Level Security (RLS) rules ensure
-    that each user can only access the data of their own organisation.
+    All communications are encrypted (HTTPS). Passwords are hashed by Supabase Auth. The database's
+    security rules (Row-Level Security) limit access to each team's data. In the Android app, the
+    session is kept in the app's private storage.
   </p>
 
   <!-- 7 -->
@@ -334,18 +353,20 @@
   <p>You have the following rights over your personal data:</p>
 
   <ul>
-    <li><strong>Right of access</strong> — obtain a copy of the data about you.</li>
-    <li><strong>Right to rectification</strong> — correct inaccurate or incomplete data.</li>
-    <li><strong>Right to erasure</strong> — ask for your account and your data to be deleted.</li>
-    <li><strong>Right to data portability</strong> — receive your data in a structured format (JSON/CSV).</li>
-    <li><strong>Right to object</strong> — object to processing based on legitimate interest.</li>
-    <li><strong>Right to restriction</strong> — temporarily restrict the use of your data.</li>
+    <li><strong>Right of access</strong>: get a copy of the data about you.</li>
+    <li><strong>Right to rectification</strong>: correct inaccurate or incomplete data.</li>
+    <li><strong>Right to erasure</strong>: delete your account and your data.</li>
+    <li><strong>Right to data portability</strong>: receive your data in a structured format.</li>
+    <li><strong>Right to object</strong>: object to processing based on legitimate interest.</li>
+    <li><strong>Right to restriction</strong>: temporarily restrict the use of your data.</li>
   </ul>
 
   <p>
-    To exercise these rights, contact us at
-    <a href="mailto:privacy@pepite-citron.com">privacy@pepite-citron.com</a>.
-    We will reply within 30 days at most.
+    You can delete your account yourself, in the app or on the website:
+    see <a href="/en/delete-account">Delete my account</a>.
+    For the other rights, or if you have no account (for instance to have a first name removed from
+    a squad), write to <a href="mailto:privacy@pepite-citron.com">privacy@pepite-citron.com</a>.
+    We answer within 30 days at most.
   </p>
 
   <p>
@@ -355,38 +376,36 @@
   </p>
 
   <!-- 8 -->
-  <h2>8. Cookies and local storage</h2>
+  <h2>8. Cookies and storage on your device</h2>
 
   <p>
-    The app uses the <strong>browser's local storage</strong> (<code>localStorage</code>)
-    only to remember your local preferences (theme, language, guest session token).
-    No tracking or advertising cookies are set.
-  </p>
-  <p>
-    Supabase Auth stores the session token in <code>localStorage</code> to keep you
-    signed in between visits. This token expires automatically.
+    No tracking or advertising cookie is set. The website and the app store your preferences (theme,
+    language), your sign-in session and a copy of the team's data on your device so they work offline.
+    This data only serves the service.
   </p>
 
   <!-- 9 -->
   <h2>9. Minors</h2>
 
   <p>
-    The service is intended for adults. In accordance with the Belgian law of 30 July 2018,
-    we do not knowingly collect data about children under 13
-    without the consent of their parents or legal guardians. If you believe a child has
-    provided us with personal information, contact us immediately.
+    Pépite &amp; Citron is meant for players aged 13 and over. Youth teams use it: the team is then
+    managed by a responsible adult (coach, club official or parent) who enters the squad. We ask them
+    to use only a first name or a nickname.
+  </p>
+  <p>
+    Creating an account is reserved for people aged 13 and over (age of digital consent in Belgium,
+    law of 30 July 2018). A younger child may vote without an account, through their team's link,
+    under the responsibility of the adult who manages the team. A parent may ask at any time for
+    their child's first name to be removed, at
+    <a href="mailto:privacy@pepite-citron.com">privacy@pepite-citron.com</a>.
   </p>
 
   <!-- 10 -->
   <h2>10. Changes</h2>
 
   <p>
-    We may update this policy to reflect changes in our service or
-    in the applicable regulations. In the event of a substantial change, a notice
-    will be shown in the app the next time you sign in.
-  </p>
-  <p>
-    The date of the last update is shown at the top of this document.
+    We may update this policy to reflect changes in the service or the law. The date of the last
+    update is shown at the top of this document.
   </p>
 
   <!-- 11 -->
