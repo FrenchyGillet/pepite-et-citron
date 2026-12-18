@@ -4,6 +4,7 @@ import { humanizeError } from '@/utils/errors';
 import { track, EVENTS } from '@/utils/analytics';
 import { postToApi } from '@/lib/serverApi';
 import { t, type TKey } from '@/i18n';
+import { IS_NATIVE } from '@/utils/platform';
 
 interface Props {
   orgId: string;
@@ -88,7 +89,9 @@ export function UpgradeModal({ orgId, onClose, initialPlan = 'annual' }: Props) 
           >×</button>
         </div>
 
-        {/* Plan toggle */}
+        {/* Plan toggle — not in the store app: no purchase there */}
+        {!IS_NATIVE && (
+          <>
         <div style={{
           display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 24,
         }}>
@@ -122,6 +125,9 @@ export function UpgradeModal({ orgId, onClose, initialPlan = 'annual' }: Props) 
           ))}
         </div>
 
+          </>
+        )}
+
         {/* Feature list */}
         <div style={{ marginBottom: 24 }}>
           {FEATURES_FREE.map(f => (
@@ -137,7 +143,19 @@ export function UpgradeModal({ orgId, onClose, initialPlan = 'annual' }: Props) 
           ))}
         </div>
 
-        {/* CTA */}
+        {/* Store app: Google Play / App Store payment rules — the app sells
+            nothing and links to no purchase; it only says where Pro is sold. */}
+        {IS_NATIVE ? (
+          <>
+            <p style={{ fontSize: 14, color: 'var(--label2)', lineHeight: 1.5, marginBottom: 16, textAlign: 'center' }}>
+              {t('subscription.webOnly')}
+            </p>
+            <button className="btn btn-secondary btn-full" onClick={dismiss}>
+              {t('common.close')}
+            </button>
+          </>
+        ) : (
+          <>
         {error && (
           <div role="alert" style={{ fontSize: 13, color: 'var(--red)', marginBottom: 12, textAlign: 'center' }}>
             {error}
@@ -163,6 +181,8 @@ export function UpgradeModal({ orgId, onClose, initialPlan = 'annual' }: Props) 
         <div style={{ textAlign: 'center', fontSize: 12, color: 'var(--label3)', marginTop: 12 }}>
           {t('upgrade.reassurance')}
         </div>
+          </>
+        )}
       </div>
     </div>
   );

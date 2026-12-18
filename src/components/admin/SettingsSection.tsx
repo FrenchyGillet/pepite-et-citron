@@ -11,7 +11,7 @@ import type { Org, OrgMember } from '@/types';
 import { ManageSubscriptionButton } from './ManageSubscriptionButton';
 import { sectionLabelStyle, type ConfirmFn, type Notify } from './shared';
 import { t } from '@/i18n';
-import { appOrigin } from '@/utils/platform';
+import { appOrigin, IS_NATIVE } from '@/utils/platform';
 
 interface SettingsSectionProps {
   currentOrg: Org | null;
@@ -79,7 +79,7 @@ function AccountSettings({ currentOrg, onCopyOrgLink, onShowGuide, onUpgrade }: 
             </span>
           </div>
           <p style={{ fontSize: 13, color: 'var(--label2)', lineHeight: 1.5, marginBottom: 12 }}>
-            {t('settings.proPitch')}
+            {t(IS_NATIVE ? 'settings.proPitchApp' : 'settings.proPitch')}
           </p>
           <button
             className="btn btn-full"

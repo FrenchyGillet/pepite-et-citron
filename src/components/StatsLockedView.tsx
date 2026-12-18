@@ -1,6 +1,7 @@
 import { track, EVENTS } from '@/utils/analytics';
 import type { Player } from '@/types';
 import { t } from '@/i18n';
+import { IS_NATIVE } from '@/utils/platform';
 
 interface Props {
   onUpgrade: () => void;
@@ -95,7 +96,7 @@ export function StatsLockedView({ onUpgrade, players }: Props) {
           marginBottom: 12,
         }}
       >
-        {t('statsLocked.cta')}
+        {t(IS_NATIVE ? 'statsLocked.ctaApp' : 'statsLocked.cta')}
       </button>
 
       <div style={{ fontSize: 12, color: 'var(--label3)' }}>
