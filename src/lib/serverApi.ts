@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import { t } from '@/i18n';
 import { UserError } from '@/utils/errors';
+import { apiUrl } from '@/utils/platform';
 
 /**
  * POSTs JSON to one of our serverless functions (/api/*) with the user's
@@ -9,7 +10,7 @@ import { UserError } from '@/utils/errors';
  * answers "Session invalide" although the user is signed in.
  */
 export async function postToApi(path: string, body: unknown): Promise<Response> {
-  const send = (token: string) => fetch(path, {
+  const send = (token: string) => fetch(apiUrl(path), {
     method:  'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
     body:    JSON.stringify(body),

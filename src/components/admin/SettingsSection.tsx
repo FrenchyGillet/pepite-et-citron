@@ -11,6 +11,7 @@ import type { Org, OrgMember } from '@/types';
 import { ManageSubscriptionButton } from './ManageSubscriptionButton';
 import { sectionLabelStyle, type ConfirmFn, type Notify } from './shared';
 import { t } from '@/i18n';
+import { appOrigin } from '@/utils/platform';
 
 interface SettingsSectionProps {
   currentOrg: Org | null;
@@ -53,7 +54,7 @@ function AccountSettings({ currentOrg, onCopyOrgLink, onShowGuide, onUpgrade }: 
             padding: '10px 12px', fontSize: 12, color: 'var(--label2)',
             wordBreak: 'break-all',
           }}>
-            {window.location.origin}/vote?org={currentOrg.slug}
+            {appOrigin()}/vote?org={currentOrg.slug}
           </div>
           <button className="btn btn-secondary btn-full" style={{ marginTop: 8, fontSize: 13 }}
             onClick={onCopyOrgLink}>

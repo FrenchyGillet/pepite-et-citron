@@ -10,6 +10,7 @@ import { t } from '@/i18n';
 import { UserError } from '@/utils/errors';
 import { voterEditProblem } from '@/utils/voters';
 import { fr } from '@/i18n/fr';
+import { apiUrl, appOrigin } from '@/utils/platform';
 
 export const DEMO_MODE = SUPABASE_URL.includes("VOTRE_PROJET");
 
@@ -442,7 +443,7 @@ async function callIcalFeeds<T = unknown>(body: Record<string, unknown>): Promis
   const { data: { session } } = await supabase.auth.getSession();
   const token = session?.access_token;
   if (!token) throw new Error('Non connecté');
-  const res = await fetch('/api/ical-feeds', {
+  const res = await fetch(apiUrl('/api/ical-feeds'), {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -484,7 +485,7 @@ export const realAPI: API = {
   },
   resetPassword: async (email) => {
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/login`,
+      redirectTo: `${appOrigin()}/login`,
     });
     if (error) throw new Error(error.message);
   },
@@ -496,7 +497,7 @@ export const realAPI: API = {
     const { data: { session } } = await supabase.auth.getSession();
     const token = session?.access_token;
     if (!token) throw new Error('Non connecté');
-    const res = await fetch('/api/delete-account', {
+    const res = await fetch(apiUrl('/api/delete-account'), {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}` },
     });

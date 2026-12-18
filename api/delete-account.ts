@@ -1,6 +1,7 @@
 import Stripe from 'stripe';
 import { createClient } from '@supabase/supabase-js';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { applyCors } from './_lib/cors.js';
 
 // Service role bypasses RLS — required to delete auth user server-side
 const supabase = createClient(
@@ -35,6 +36,7 @@ async function must<T>(label: string, query: PromiseLike<QueryResult>): Promise<
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
+  if (applyCors(req, res)) return; // the Android / iOS app is cross-origin
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
   // The caller must supply a valid JWT (their own session token)
