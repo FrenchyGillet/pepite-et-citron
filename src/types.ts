@@ -234,6 +234,8 @@ export interface API {
   onAuthChange(callback: (event: string, session: UserSession | null) => void): { unsubscribe: () => void };
   resetPassword(email: string): Promise<void>;
   updatePassword(password: string): Promise<void>;
+  /** Android app: opens the session carried by a password-reset link. */
+  setRecoverySession(accessToken: string, refreshToken: string): Promise<void>;
   deleteAccount(): Promise<void>;
 
   // Orgs

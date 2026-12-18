@@ -24,7 +24,7 @@ const config: CapacitorConfig = {
   },
   plugins: {
     SplashScreen: {
-      launchAutoHide:     false,  // hidden by the app once it has drawn (main.tsx)
+      launchShowDuration: 500,
       backgroundColor:    '#000000',
       showSpinner:        false,
     },

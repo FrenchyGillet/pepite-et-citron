@@ -153,6 +153,7 @@ export const demoAPI: API = {
   onAuthChange:   () => ({ unsubscribe: () => {} }),
   resetPassword:  () => Promise.resolve(),
   updatePassword:  () => Promise.resolve(),
+  setRecoverySession: () => Promise.resolve(),
   deleteAccount:   () => Promise.resolve(),
   createOrg:    (name, slug) => Promise.resolve({ id: "demo-org", name, slug }),
   getMyOrgs:    () => Promise.resolve([{ id: "demo-org", name: "Demo", slug: "demo", role: "admin" }]),
@@ -491,6 +492,10 @@ export const realAPI: API = {
   },
   updatePassword: async (password) => {
     const { error } = await supabase.auth.updateUser({ password });
+    if (error) throw new Error(error.message);
+  },
+  setRecoverySession: async (accessToken, refreshToken) => {
+    const { error } = await supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
     if (error) throw new Error(error.message);
   },
   deleteAccount: async () => {

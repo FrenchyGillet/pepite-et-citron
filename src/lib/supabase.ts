@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '@/config';
 import { IS_NATIVE } from '@/utils/platform';
+import { nativeSessionStorage } from '@/native/sessionStorage';
 
 // ── Safari ITP proxy ──────────────────────────────────────────────────────────
 // Safari's Intelligent Tracking Prevention classifies supabase.co as a
@@ -57,4 +58,16 @@ function wrappedFetch(url: RequestInfo | URL, options: RequestInit = {}): Promis
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   global: { fetch: (url, options = {}) => wrappedFetch(url, options) },
+  auth: IS_NATIVE
+    ? {
+        // App: the session lives in the app's private storage (Android
+        // SharedPreferences, kept out of backups), not in the WebView's
+        // localStorage. Links never carry a session into the page: the
+        // password-reset link is read by NativeBridge.
+        storage:            nativeSessionStorage,
+        persistSession:     true,
+        autoRefreshToken:   true,
+        detectSessionInUrl: false,
+      }
+    : undefined,
 });
