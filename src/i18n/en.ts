@@ -407,6 +407,8 @@ export const en: Messages = {
     title: 'Season stats',
     text: 'The cumulative season ranking, the history of all your matches and the trends per player, on the Pro plan.',
     cta: 'Go Pro: from €12.99/year →',
+    /** Store app: no price, Pro is sold on the website only */
+    ctaApp: 'Discover Pro →',
     pts: '{count} pts',
   },
 
@@ -742,6 +744,9 @@ export const en: Messages = {
     unexpected: 'Unexpected error',
     redirecting: 'Redirecting…',
     manage: '💳 Manage my subscription',
+    // Store app (Play / App Store): no purchase in the app, no link to it
+    webOnly: 'Pro is taken out on the pepite-citron.com website, in a browser. A team that is already Pro is Pro in the app too.',
+    webOnlyManage: 'Your Pro subscription is managed on the pepite-citron.com website, in a browser.',
   },
 
   players: {
@@ -781,6 +786,7 @@ export const en: Messages = {
     voteLink: 'Vote link to share with your team',
     copyLink: 'Copy the link',
     proPitch: 'Season stats, match history and trends per player, from €12.99/year.',
+    proPitchApp: 'Season stats, match history and trends per player.',
     goPro: 'Go Pro →',
     howItWorks: '📖 How it works',
     seasonNameSaved: 'Season name saved!',

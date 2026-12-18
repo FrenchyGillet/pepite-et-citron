@@ -2,6 +2,7 @@ import { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { DEMO_MODE, api } from '@/api';
 import { SUPPORT_URL } from '@/config';
+import { IS_NATIVE } from '@/utils/platform';
 import { useAppStore } from '@/store/appStore';
 import { humanizeError } from '@/utils/errors';
 import { track, EVENTS } from '@/utils/analytics';
@@ -278,7 +279,8 @@ export function ProfileView() {
       )}
 
       {/* ── Support (tip) — only once the team is Pro, so it never competes with the upgrade ── */}
-      {SUPPORT_URL && isPro && (
+      {/* Never in the store app: a tip is a payment outside Play / App Store */}
+      {SUPPORT_URL && isPro && !IS_NATIVE && (
         <div style={{ marginTop: 32, borderTop: '1px solid var(--separator)', paddingTop: 24 }}>
           <p style={{
             fontSize: 13, fontWeight: 600, color: 'var(--label3)',

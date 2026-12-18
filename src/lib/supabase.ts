@@ -1,5 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '@/config';
+import { IS_NATIVE } from '@/utils/platform';
+import { nativeSessionStorage } from '@/native/sessionStorage';
 
 // ── Safari ITP proxy ──────────────────────────────────────────────────────────
 // Safari's Intelligent Tracking Prevention classifies supabase.co as a
@@ -7,8 +9,10 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from '@/config';
 // Fix: in production, route every Supabase HTTP call through /sb-api on our
 // own domain. Vercel proxies /sb-api/:path* → supabase.co/:path*, so the
 // browser sees same-origin requests and ITP never fires.
-// In dev (localhost), the real Supabase URL is used directly.
-const PROXY = import.meta.env.PROD ? '/sb-api' : SUPABASE_URL;
+// In dev (localhost), the real Supabase URL is used directly. So does the
+// Android / iOS app: its page lives on https://localhost, where /sb-api does
+// not exist, and Supabase answers cross-origin calls itself.
+const PROXY = import.meta.env.PROD && !IS_NATIVE ? '/sb-api' : SUPABASE_URL;
 
 function proxyUrl(url: string): string {
   return PROXY !== SUPABASE_URL ? url.replace(SUPABASE_URL, PROXY) : url;
@@ -54,4 +58,16 @@ function wrappedFetch(url: RequestInfo | URL, options: RequestInit = {}): Promis
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   global: { fetch: (url, options = {}) => wrappedFetch(url, options) },
+  auth: IS_NATIVE
+    ? {
+        // App: the session lives in the app's private storage (Android
+        // SharedPreferences, kept out of backups), not in the WebView's
+        // localStorage. Links never carry a session into the page: the
+        // password-reset link is read by NativeBridge.
+        storage:            nativeSessionStorage,
+        persistSession:     true,
+        autoRefreshToken:   true,
+        detectSessionInUrl: false,
+      }
+    : undefined,
 });

@@ -15,6 +15,7 @@ import { NotifyTeamButton } from './NotifyTeamButton';
 import { VoterEditor } from './VoterEditor';
 import type { ConfirmFn, Notify } from './shared';
 import { t } from '@/i18n';
+import { appOrigin } from '@/utils/platform';
 
 interface ActiveMatchPanelProps {
   activeMatch: Match;
@@ -70,7 +71,7 @@ export function ActiveMatchPanel({ activeMatch, players, currentOrg, notify, con
 
   const voteDeadline = phase === 'voting' ? activeMatch.vote_deadline ?? null : null;
   const now = useNow(30_000, !!voteDeadline);
-  const voteUrl = currentOrg?.slug ? `${window.location.origin}/vote?org=${currentOrg.slug}` : null;
+  const voteUrl = currentOrg?.slug ? `${appOrigin()}/vote?org=${currentOrg.slug}` : null;
 
   const extendVoteDeadline = () => {
     if (!voteDeadline) return;

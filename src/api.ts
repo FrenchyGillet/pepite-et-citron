@@ -10,6 +10,7 @@ import { t } from '@/i18n';
 import { UserError } from '@/utils/errors';
 import { voterEditProblem } from '@/utils/voters';
 import { fr } from '@/i18n/fr';
+import { apiUrl, appOrigin } from '@/utils/platform';
 
 export const DEMO_MODE = SUPABASE_URL.includes("VOTRE_PROJET");
 
@@ -152,6 +153,7 @@ export const demoAPI: API = {
   onAuthChange:   () => ({ unsubscribe: () => {} }),
   resetPassword:  () => Promise.resolve(),
   updatePassword:  () => Promise.resolve(),
+  setRecoverySession: () => Promise.resolve(),
   deleteAccount:   () => Promise.resolve(),
   createOrg:    (name, slug) => Promise.resolve({ id: "demo-org", name, slug }),
   getMyOrgs:    () => Promise.resolve([{ id: "demo-org", name: "Demo", slug: "demo", role: "admin" }]),
@@ -434,6 +436,7 @@ export const demoAPI: API = {
   // Push notifications (no-op stubs in demo mode)
   subscribePush:   () => Promise.resolve(),
   unsubscribePush: () => Promise.resolve(),
+  subscribeNativePush: () => Promise.resolve(),
 };
 
 // ─── Real API ─────────────────────────────────────────────────────────────────
@@ -442,7 +445,7 @@ async function callIcalFeeds<T = unknown>(body: Record<string, unknown>): Promis
   const { data: { session } } = await supabase.auth.getSession();
   const token = session?.access_token;
   if (!token) throw new Error('Non connecté');
-  const res = await fetch('/api/ical-feeds', {
+  const res = await fetch(apiUrl('/api/ical-feeds'), {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -484,7 +487,7 @@ export const realAPI: API = {
   },
   resetPassword: async (email) => {
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/login`,
+      redirectTo: `${appOrigin()}/login`,
     });
     if (error) throw new Error(error.message);
   },
@@ -492,11 +495,15 @@ export const realAPI: API = {
     const { error } = await supabase.auth.updateUser({ password });
     if (error) throw new Error(error.message);
   },
+  setRecoverySession: async (accessToken, refreshToken) => {
+    const { error } = await supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
+    if (error) throw new Error(error.message);
+  },
   deleteAccount: async () => {
     const { data: { session } } = await supabase.auth.getSession();
     const token = session?.access_token;
     if (!token) throw new Error('Non connecté');
-    const res = await fetch('/api/delete-account', {
+    const res = await fetch(apiUrl('/api/delete-account'), {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}` },
     });
@@ -1004,6 +1011,15 @@ export const realAPI: API = {
       .delete()
       .eq('org_id', orgId)
       .eq('endpoint', endpoint);
+    if (error) throw new Error(error.message);
+  },
+  subscribeNativePush: async (orgId, token) => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error('Non authentifié');
+    const { error } = await supabase.from('push_subscriptions').upsert(
+      { user_id: user.id, org_id: orgId, kind: 'fcm', endpoint: `fcm:${token}`, p256dh: null, auth: null },
+      { onConflict: 'user_id,org_id,endpoint' },
+    );
     if (error) throw new Error(error.message);
   },
 };

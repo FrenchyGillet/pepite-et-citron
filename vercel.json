@@ -11,6 +11,7 @@
   "rewrites": [
     { "source": "/api/(.*)",      "destination": "/api/$1" },
     { "source": "/privacy",       "destination": "/privacy.html" },
+    { "source": "/supprimer-mon-compte", "destination": "/supprimer-mon-compte.html" },
     { "source": "/sb-api/:path*", "destination": "https://vtjpjkrrvpwoqwrrhgbk.supabase.co/:path*" },
     { "source": "/landing.js",    "destination": "/landing.js" },
     { "source": "/landing.html",  "destination": "/landing.html" },
@@ -32,6 +33,7 @@
     { "source": "/en/man-of-the-match/volleyball", "destination": "/en/guides/volleyball.html" },
     { "source": "/en/privacy",                     "destination": "/en/privacy.html" },
     { "source": "/en/terms",                       "destination": "/en/terms.html" },
+    { "source": "/en/delete-account",              "destination": "/en/delete-account.html" },
     { "source": "/nl",                             "destination": "/nl/landing.html" },
     { "source": "/nl/man-van-de-match",            "destination": "/nl/guides/man-van-de-match.html" },
     { "source": "/nl/man-van-de-match/voetbal",    "destination": "/nl/guides/voetbal.html" },
@@ -41,6 +43,7 @@
     { "source": "/nl/man-van-de-match/volleybal",  "destination": "/nl/guides/volleybal.html" },
     { "source": "/nl/privacy",                     "destination": "/nl/privacy.html" },
     { "source": "/nl/voorwaarden",                 "destination": "/nl/voorwaarden.html" },
+    { "source": "/nl/account-verwijderen",         "destination": "/nl/account-verwijderen.html" },
     {
       "source": "/",
       "missing": [
@@ -103,6 +106,20 @@
         {
           "key": "Service-Worker-Allowed",
           "value": "/"
+        }
+      ]
+    },
+
+    {
+      "source": "/.well-known/assetlinks.json",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600"
         }
       ]
     },

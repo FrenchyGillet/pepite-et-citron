@@ -234,6 +234,8 @@ export interface API {
   onAuthChange(callback: (event: string, session: UserSession | null) => void): { unsubscribe: () => void };
   resetPassword(email: string): Promise<void>;
   updatePassword(password: string): Promise<void>;
+  /** Android app: opens the session carried by a password-reset link. */
+  setRecoverySession(accessToken: string, refreshToken: string): Promise<void>;
   deleteAccount(): Promise<void>;
 
   // Orgs
@@ -326,6 +328,8 @@ export interface API {
   // Push notifications
   subscribePush(orgId: string, sub: PushSubscriptionJSON): Promise<void>;
   unsubscribePush(orgId: string, endpoint: string): Promise<void>;
+  /** Store app: saves this device's FCM token for the team (migration 20260032). */
+  subscribeNativePush(orgId: string, token: string): Promise<void>;
 }
 
 // ─── Push notification types ──────────────────────────────────────────────────

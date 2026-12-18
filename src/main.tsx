@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-import { StrictMode } from 'react';
+import { StrictMode, Suspense, lazy } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -10,6 +10,16 @@ import App from '@/App';
 import { trackAppLaunch } from '@/utils/analytics';
 import { printedLinkTarget } from '@/utils/printedLinks';
 import { getLang, loadLanguage, t } from '@/i18n';
+import { IS_NATIVE } from '@/utils/platform';
+
+// Android / iOS app only: its glue is a separate chunk the website never loads.
+const NativeBridge = IS_NATIVE
+  ? lazy(() => import('@/native/NativeBridge').then(m => ({ default: m.NativeBridge })))
+  : null;
+if (IS_NATIVE) {
+  void import('@/native/share').then(m => m.installNativeShare())
+    .catch((err: unknown) => console.error('native share:', err));
+}
 
 // Printed QR codes (/sweat): normally redirected by middleware.ts before the
 // app loads. If the app loads on that path anyway (redirect not deployed,
@@ -166,6 +176,7 @@ const renderApp = () => createRoot(document.getElementById('root')!).render(
       <BrowserRouter>
         <QueryClientProvider client={queryClient}>
           <App />
+          {NativeBridge && <Suspense fallback={null}><NativeBridge /></Suspense>}
         </QueryClientProvider>
       </BrowserRouter>
     </Sentry.ErrorBoundary>

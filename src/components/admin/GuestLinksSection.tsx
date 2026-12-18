@@ -8,6 +8,7 @@ import { useCreateGuestToken, useDeleteGuestToken } from '@/hooks/mutations';
 import type { EntityId, GuestToken } from '@/types';
 import type { ConfirmFn, Notify } from './shared';
 import { t } from '@/i18n';
+import { appOrigin } from '@/utils/platform';
 
 /** Single-use invite links for supporters, during the voting phase. */
 export function GuestLinksSection({ orgId, matchId, notify, confirm }: { orgId?: string; matchId: EntityId; notify: Notify; confirm: ConfirmFn }) {
@@ -30,7 +31,7 @@ export function GuestLinksSection({ orgId, matchId, notify, confirm }: { orgId?:
   };
 
   const copyGuestLink = async (token: string) => {
-    await copyToClipboard(`${window.location.origin}/vote?guest=${token}`);
+    await copyToClipboard(`${appOrigin()}/vote?guest=${token}`);
     track(EVENTS.GUEST_LINK_COPIED);
     setCopiedToken(token);
     notify(t('common.copied'));

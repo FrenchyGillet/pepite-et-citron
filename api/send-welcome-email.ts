@@ -19,11 +19,13 @@ import { requireOrgAdmin } from './_lib/auth.js';
 import { welcomeEmailSchema } from './_lib/validation.js';
 import { escapeHtml } from './_lib/http.js';
 import { emailProvider, sendEmails } from './_lib/email.js';
+import { applyCors } from './_lib/cors.js';
 
 const APP_URL = process.env.VITE_APP_URL || 'https://pepite-citron.com';
 const SEND_WINDOW_MS = 60 * 60 * 1000;
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
+  if (applyCors(req, res)) return; // the Android / iOS app is cross-origin
   if (req.method !== 'POST') return res.status(405).end();
 
   if (!emailProvider()) {

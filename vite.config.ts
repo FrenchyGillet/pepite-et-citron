@@ -73,12 +73,67 @@ function devRouting(): Plugin {
   };
 }
 
-export default defineConfig({
+/** Folder of the Android / iOS build (`vite build --mode native`), Capacitor's webDir. */
+const NATIVE_OUT_DIR = "dist-native";
+
+/**
+ * Files of public/ that only the website needs: marketing and SEO pages, the
+ * PWA manifest. The store app ships without them (legal pages open online).
+ */
+const WEB_ONLY_FILES = [
+  "landing.html", "landing.js", "guide.css", "lang-switch.css", "lang-switch.js",
+  "privacy.html", "terms.html", "supprimer-mon-compte.html", "robots.txt", "sitemap.xml", "manifest.webmanifest",
+  "pwa-guard.js", "guides", "en", "nl", ".well-known",
+];
+
+/**
+ * Content Security Policy of the store app (no Vercel headers there): the
+ * page may only talk to our API, Supabase and Sentry.
+ */
+const NATIVE_CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self'",
+  "connect-src 'self' https://pepite-citron.com https://*.supabase.co wss://*.supabase.co https://*.ingest.sentry.io",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "frame-src 'none'",
+].join("; ");
+
+/**
+ * The store app build: Capacitor opens index.html, so app.html is renamed;
+ * no PWA manifest link, no Umami (nothing is measured in the app).
+ */
+function nativeBuild(): Plugin {
+  return {
+    name: "native-build",
+    apply: "build",
+    transformIndexHtml(html) {
+      return html
+        .replace("<head>", `<head>\n    <meta http-equiv="Content-Security-Policy" content="${NATIVE_CSP}" />`)
+        .replace(/\s*<link rel="manifest"[^>]*>/, "")
+        .replace(/\s*<!-- Umami Analytics[\s\S]*?<\/script>/, "");
+    },
+    closeBundle() {
+      const out = path.resolve(__dirname, NATIVE_OUT_DIR);
+      fs.renameSync(path.join(out, "app.html"), path.join(out, "index.html"));
+      for (const f of WEB_ONLY_FILES) fs.rmSync(path.join(out, f), { recursive: true, force: true });
+    },
+  };
+}
+
+export default defineConfig(({ mode }) => {
+  const native = mode === "native";
+  return {
   plugins: [
     devRouting(),
     react(),
+    native && nativeBuild(),
 
-    VitePWA({
+    // The store app has no service worker: push goes through FCM there.
+    !native && VitePWA({
       registerType: "autoUpdate",
 
       // ── injectManifest: use our own SW (src/sw.ts) for push support ─────────
@@ -153,6 +208,7 @@ export default defineConfig({
   ],
 
   build: {
+    outDir: native ? NATIVE_OUT_DIR : "dist",
     rollupOptions: {
       // SPA entry is app.html (not index.html) so that "/" is free for the
       // static landing page — Vercel serves real files before applying rewrites.
@@ -191,4 +247,5 @@ export default defineConfig({
       VITE_SUPABASE_ANON_KEY: "VOTRE_CLE_ANON",
     },
   },
+};
 });

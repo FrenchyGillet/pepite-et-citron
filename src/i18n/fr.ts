@@ -409,6 +409,8 @@ export const fr = {
     title: 'Stats de saison',
     text: "Le classement cumulé de la saison, l'historique de tous vos matchs et les tendances par joueur, réservés au plan Pro.",
     cta: 'Passer Pro : dès 12,99 €/an →',
+    /** Store app: no price, Pro is sold on the website only */
+    ctaApp: 'Découvrir Pro →',
     pts: '{count} pts',
   },
 
@@ -744,6 +746,9 @@ export const fr = {
     unexpected: 'Erreur inattendue',
     redirecting: 'Redirection…',
     manage: '💳 Gérer mon abonnement',
+    // Store app (Play / App Store): no purchase in the app, no link to it
+    webOnly: "Pro se souscrit sur le site pepite-citron.com, depuis un navigateur. Une équipe déjà Pro l'est aussi dans l'app.",
+    webOnlyManage: "Ton abonnement Pro se gère sur le site pepite-citron.com, depuis un navigateur.",
   },
 
   players: {
@@ -783,6 +788,7 @@ export const fr = {
     voteLink: 'Lien de vote à partager avec ton équipe',
     copyLink: 'Copier le lien',
     proPitch: 'Stats de saison, historique de matchs et tendances par joueur, dès 12,99 €/an.',
+    proPitchApp: 'Stats de saison, historique de matchs et tendances par joueur.',
     goPro: 'Passer Pro →',
     howItWorks: '📖 Comment ça marche',
     seasonNameSaved: 'Nom de saison sauvegardé !',
