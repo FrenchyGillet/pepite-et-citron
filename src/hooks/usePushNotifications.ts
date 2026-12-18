@@ -1,5 +1,6 @@
 /**
- * usePushNotifications — manages the Web Push subscription lifecycle.
+ * usePushNotifications — manages the push subscription lifecycle: Web Push
+ * on the website, FCM in the store app (src/native/push.ts).
  *
  * - Reads the VAPID public key from config
  * - Requests notification permission
@@ -10,6 +11,7 @@ import { useState, useCallback } from 'react';
 import { api } from '@/api';
 import { VAPID_PUBLIC_KEY } from '@/config';
 import { track, EVENTS } from '@/utils/analytics';
+import { IS_NATIVE } from '@/utils/platform';
 
 const STORAGE_KEY = 'pepite_push_subscribed';
 
@@ -31,23 +33,43 @@ interface UsePushNotificationsReturn {
 }
 
 export function usePushNotifications(): UsePushNotificationsReturn {
-  const isSupported =
+  const isSupported = IS_NATIVE || (
     typeof window !== 'undefined' &&
     'Notification'       in window &&
     'serviceWorker'      in navigator &&
     'PushManager'        in window &&
-    !!VAPID_PUBLIC_KEY;
+    !!VAPID_PUBLIC_KEY);
 
   const [status, setStatus] = useState<PushStatus>(() => {
     if (!isSupported) return 'unsupported';
     if (localStorage.getItem(STORAGE_KEY) === '1') return 'subscribed';
-    if (Notification.permission === 'denied') return 'denied';
+    if (!IS_NATIVE && Notification.permission === 'denied') return 'denied';
     return 'idle';
   });
 
   const subscribe = useCallback(async (orgId: string) => {
     if (!isSupported) return;
     setStatus('loading');
+    if (IS_NATIVE) {
+      try {
+        const { registerNativePush } = await import('@/native/push');
+        const token = await registerNativePush();
+        if (!token) {
+          track(EVENTS.PUSH_DENIED);
+          setStatus('denied');
+          return;
+        }
+        await api.subscribeNativePush(orgId, token);
+        localStorage.setItem(STORAGE_KEY, '1');
+        track(EVENTS.PUSH_ENABLED);
+        setStatus('subscribed');
+      } catch (err) {
+        console.error('Push subscribe failed:', err instanceof Error ? err.message : err);
+        track(EVENTS.PUSH_FAILED);
+        setStatus('error');
+      }
+      return;
+    }
     try {
       const permission = await Notification.requestPermission();
       if (permission !== 'granted') {
@@ -82,6 +104,14 @@ export function usePushNotifications(): UsePushNotificationsReturn {
     if (!isSupported) return;
     setStatus('loading');
     try {
+      if (IS_NATIVE) {
+        // The server drops the token at the next send (FCM: UNREGISTERED)
+        await (await import('@/native/push')).unregisterNativePush();
+        localStorage.removeItem(STORAGE_KEY);
+        track(EVENTS.PUSH_DISABLED);
+        setStatus('idle');
+        return;
+      }
       const reg = await navigator.serviceWorker.ready;
       const sub = await reg.pushManager.getSubscription();
       if (sub) {

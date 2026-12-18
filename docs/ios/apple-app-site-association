@@ -1,0 +1,14 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["TEAMID.com.pepitecitron.app"],
+        "components": [
+          { "/": "/vote*" },
+          { "/": "/login*" },
+          { "/": "/results*" }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Delete my account — Pépite & Citron</title>
+  <meta name="description" content="How to delete your Pépite & Citron account and your data, in the app or on the website." />
+  <link rel="canonical" href="https://pepite-citron.com/en/delete-account" />
+  <link rel="alternate" hreflang="fr" href="https://pepite-citron.com/supprimer-mon-compte" />
+  <link rel="alternate" hreflang="en" href="https://pepite-citron.com/en/delete-account" />
+  <link rel="alternate" hreflang="nl" href="https://pepite-citron.com/nl/account-verwijderen" />
+  <link rel="alternate" hreflang="x-default" href="https://pepite-citron.com/supprimer-mon-compte" />
+  <link rel="stylesheet" href="/lang-switch.css" />
+  <script defer src="/lang-switch.js"></script>
+  <!-- Umami Analytics (no cookies) -->
+  <script defer src="https://cloud.umami.is/script.js" data-website-id="49c8f860-14d7-49c4-897b-9c547febd823" data-domains="pepite-citron.com"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-primary:   #000000;
+      --bg-secondary: #1C1C1E;
+      --bg-tertiary:  #2C2C2E;
+      --label-primary:   #FFFFFF;
+      --label-secondary: rgba(235,235,245,0.6);
+      --label-tertiary:  rgba(235,235,245,0.3);
+      --separator: rgba(84,84,88,0.65);
+      --pepite: #FFD700;
+      --citron: #32D74B;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg-primary);
+      color: var(--label-primary);
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ─── NAV ─── */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(0,0,0,0.85);
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      border-bottom: 1px solid var(--separator);
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 56px;
+    }
+    .nav-logo {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      text-decoration: none;
+      color: var(--label-primary);
+    }
+    .nav-back {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--pepite);
+      text-decoration: none;
+    }
+    .nav-back:hover { opacity: .8; }
+    .nav-actions { display: flex; align-items: center; gap: 14px; flex-shrink: 0; }
+
+    /* ─── CONTENT ─── */
+    .page-wrap {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 56px 24px 80px;
+    }
+
+    .page-title {
+      font-size: clamp(28px, 5vw, 40px);
+      font-weight: 800;
+      letter-spacing: -0.8px;
+      margin-bottom: 8px;
+    }
+
+    .page-meta {
+      font-size: 13px;
+      color: var(--label-tertiary);
+      margin-bottom: 48px;
+    }
+
+    h2 {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--label-primary);
+      margin: 40px 0 12px;
+      padding-top: 8px;
+      border-top: 1px solid var(--separator);
+    }
+
+    h2:first-of-type { border-top: none; margin-top: 0; }
+
+    p {
+      font-size: 15px;
+      color: var(--label-secondary);
+      margin-bottom: 14px;
+    }
+
+    ul {
+      margin: 0 0 14px 0;
+      padding-left: 20px;
+    }
+    li {
+      font-size: 15px;
+      color: var(--label-secondary);
+      margin-bottom: 6px;
+    }
+    li strong { color: var(--label-primary); }
+
+    a { color: var(--pepite); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .highlight-box {
+      background: var(--bg-secondary);
+      border: 1px solid var(--separator);
+      border-radius: 16px;
+      padding: 20px 24px;
+      margin: 20px 0;
+    }
+    .highlight-box p { margin-bottom: 0; }
+
+    /* ─── FOOTER ─── */
+    footer {
+      border-top: 1px solid var(--separator);
+      padding: 32px 24px;
+      text-align: center;
+    }
+    .footer-logo {
+      font-size: 17px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    .footer-links {
+      display: flex;
+      gap: 20px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .footer-links a {
+      font-size: 13px;
+      color: var(--label-tertiary);
+    }
+    .footer-links a:hover { color: var(--label-primary); }
+    .footer-copy {
+      font-size: 12px;
+      color: var(--label-tertiary);
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="/en" class="nav-logo">
+    <span style="color:var(--pepite)">⭐</span> Pépite &amp; <span style="color:var(--citron)">🍋</span> Citron
+  </a>
+  <div class="nav-actions">
+    <a href="/en" class="nav-back">← Back to home</a>
+    <details class="lang-switch">
+      <summary aria-label="Change language (English)"><svg class="globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></svg>EN<svg class="chev" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 3.5l3 3 3-3"/></svg></summary>
+      <ul class="lang-menu">
+        <li><a href="/supprimer-mon-compte" hreflang="fr" lang="fr" data-lang="fr" data-umami-event="lang_switch" data-umami-event-to="fr">Français</a></li>
+        <li><a href="/en/delete-account" hreflang="en" lang="en" data-lang="en" aria-current="page">English</a></li>
+        <li><a href="/nl/account-verwijderen" hreflang="nl" lang="nl" data-lang="nl" data-umami-event="lang_switch" data-umami-event-to="nl">Nederlands</a></li>
+      </ul>
+    </details>
+  </div>
+</nav>
+
+<div class="page-wrap">
+
+  <h1 class="page-title">Delete my account</h1>
+  <p class="page-meta">Pépite &amp; Citron · website and Android app</p>
+
+  <h2>Delete my account myself</h2>
+  <p>Deletion is immediate and final. You can do it in the Android app or on the website:</p>
+  <ul>
+    <li>Open <strong>Pépite &amp; Citron</strong> and sign in.</li>
+    <li>Go to the <strong>Profile</strong> tab.</li>
+    <li>At the bottom of the page, tap <strong>Delete my account</strong>, then confirm.</li>
+  </ul>
+  <p>
+    Are you the only admin of a team other people still use? Make someone else admin first
+    (Admin → Settings → Members): the team does not disappear with your account.
+  </p>
+
+  <h2>What is deleted</h2>
+  <ul>
+    <li>Your account: email address, password, email preferences.</li>
+    <li>Your devices registered for notifications.</li>
+    <li>The teams of which you are the only member, with their whole history (matches, players, votes). If one of them had a Pro subscription, it is cancelled.</li>
+  </ul>
+
+  <h2>What is anonymised</h2>
+  <p>
+    In the teams that carry on without you, your past votes still count so your teammates' results
+    don't change, but your first name and comments are erased: they show as "Ancien joueur" (former player). Your
+    first name may stay in the team's squad, which its admins manage; you can ask them to remove it,
+    or write to us.
+  </p>
+
+  <h2>Can't sign in any more?</h2>
+  <p>
+    Write to <a href="mailto:privacy@pepite-citron.com?subject=Account%20deletion">privacy@pepite-citron.com</a>
+    from your account's address, with the subject "Account deletion". We delete the account and confirm
+    by email within 30 days at most. Same address if you have no account and want your first name (or
+    your child's) removed from a squad.
+  </p>
+  <p>More details in the <a href="/en/privacy">privacy policy</a>.</p>
+
+</div>
+
+<footer>
+  <div class="footer-logo">
+    <span style="color:var(--pepite)">⭐</span> Pépite &amp; <span style="color:var(--citron)">🍋</span> Citron
+  </div>
+  <div class="footer-links">
+    <a href="/login">Open the app</a>
+    <a href="/en">Home</a>
+    <a href="/en/privacy">Privacy</a>
+    <a href="/en/terms">Terms</a>
+  </div>
+  <p class="footer-langs"><span aria-hidden="true">🌐</span> <a href="/supprimer-mon-compte" hreflang="fr" lang="fr" data-lang="fr" data-umami-event="lang_switch" data-umami-event-to="fr">Français</a> <a href="/en/delete-account" hreflang="en" lang="en" data-lang="en" aria-current="page">English</a> <a href="/nl/account-verwijderen" hreflang="nl" lang="nl" data-lang="nl" data-umami-event="lang_switch" data-umami-event-to="nl">Nederlands</a></p>
+  <div class="footer-copy">© 2026 Pépite &amp; Citron</div>
+  <p class="footer-umbrella"><a href="https://5thquarter.app/?lang=en" target="_blank" rel="noopener">A 5th Quarter app · more tools for club life</a></p>
+</footer>
+
+</body>
+</html>

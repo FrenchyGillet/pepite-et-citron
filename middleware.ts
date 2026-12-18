@@ -13,6 +13,7 @@
  */
 
 import { printedLinkTarget } from './src/utils/printedLinks';
+import { corsHeaders } from './api/_lib/cors';
 
 // ── Printed QR codes ─────────────────────────────────────────────────────────
 // /sweat is printed on sweatshirts: destination and rules in printedLinks.ts.
@@ -92,6 +93,10 @@ export default function middleware(req: Request): Response | undefined {
   // Stripe webhook must never be rate-limited (Stripe retries are legitimate)
   if (pathname === '/api/stripe-webhook') return undefined;
 
+  // CORS preflight of the Android / iOS app: answered by the handler, and not
+  // counted, or each call of the app would use two slots of the limit.
+  if (req.method === 'OPTIONS') return undefined;
+
   const ip    = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown';
   const key   = `${ip}:${pathname}`;
   const limit = getLimit(pathname);
@@ -110,6 +115,8 @@ export default function middleware(req: Request): Response | undefined {
           'X-RateLimit-Limit':     String(limit),
           'X-RateLimit-Remaining': '0',
           'X-RateLimit-Reset':     String(Math.ceil(resetAt / 1000)),
+          // The app must read this 429, not see a CORS failure
+          ...corsHeaders(req.headers.get('origin')),
         },
       },
     );

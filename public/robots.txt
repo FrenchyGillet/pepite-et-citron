@@ -5,6 +5,7 @@ Allow: /landing.js
 Allow: /pwa-guard.js
 Allow: /privacy.html
 Allow: /terms.html
+Allow: /supprimer-mon-compte
 Allow: /sitemap.xml
 # SEO guides (rewritten to public/guides/*.html in vercel.json)
 Allow: /homme-du-match
@@ -14,10 +15,12 @@ Allow: /en$
 Allow: /en/man-of-the-match
 Allow: /en/privacy
 Allow: /en/terms
+Allow: /en/delete-account
 Allow: /nl$
 Allow: /nl/man-van-de-match
 Allow: /nl/privacy
 Allow: /nl/voorwaarden
+Allow: /nl/account-verwijderen
 Allow: /lang-switch.css
 Allow: /lang-switch.js
 # Share image and icons: previews and Google Images need them.
@@ -26,6 +29,8 @@ Allow: /icon.svg
 Allow: /icon-192x192.png
 Allow: /icon-512x512.png
 Allow: /manifest.webmanifest
+# Android App Links verification (Google fetches it)
+Allow: /.well-known/assetlinks.json
 Disallow: /
 
 Sitemap: https://pepite-citron.com/sitemap.xml

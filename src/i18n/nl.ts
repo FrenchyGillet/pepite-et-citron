@@ -409,6 +409,8 @@ export const nl: Messages = {
     title: 'Seizoensstatistieken',
     text: 'Het totale seizoensklassement, de geschiedenis van al je matchen en de trends per speler, met het Pro-abonnement.',
     cta: 'Ga voor Pro: vanaf € 12,99/jaar →',
+    /** Store app: no price, Pro is sold on the website only */
+    ctaApp: 'Ontdek Pro →',
     pts: '{count} ptn',
   },
 
@@ -744,6 +746,9 @@ export const nl: Messages = {
     unexpected: 'Onverwachte fout',
     redirecting: 'Doorsturen…',
     manage: '💳 Mijn abonnement beheren',
+    // Store app (Play / App Store): no purchase in the app, no link to it
+    webOnly: 'Pro neem je op de website pepite-citron.com, in een browser. Een ploeg die al Pro is, is dat ook in de app.',
+    webOnlyManage: 'Je Pro-abonnement beheer je op de website pepite-citron.com, in een browser.',
   },
 
   players: {
@@ -783,6 +788,7 @@ export const nl: Messages = {
     voteLink: 'Stemlink om met je ploeg te delen',
     copyLink: 'Link kopiëren',
     proPitch: 'Seizoensstatistieken, matchgeschiedenis en trends per speler, vanaf € 12,99/jaar.',
+    proPitchApp: 'Seizoensstatistieken, matchgeschiedenis en trends per speler.',
     goPro: 'Ga voor Pro →',
     howItWorks: '📖 Hoe werkt het',
     seasonNameSaved: 'Naam van het seizoen opgeslagen!',

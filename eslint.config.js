@@ -6,7 +6,7 @@ import globals from 'globals';
 export default tseslint.config(
   {
     ignores: [
-      'dist/**', 'dev-dist/**', 'coverage/**', 'node_modules/**',
+      'dist/**', 'dist-native/**', 'android/**', 'ios/**', 'dev-dist/**', 'coverage/**', 'node_modules/**',
       'public/**', 'scripts/**', '*.config.js', '*.config.ts',
       '.claude/**',   // other sessions' worktrees
     ],

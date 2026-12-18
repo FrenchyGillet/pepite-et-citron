@@ -3,6 +3,7 @@ import { humanizeError } from '@/utils/errors';
 import { postToApi } from '@/lib/serverApi';
 import { track, EVENTS } from '@/utils/analytics';
 import { t } from '@/i18n';
+import { IS_NATIVE } from '@/utils/platform';
 
 // ── Manage subscription (Stripe billing portal) ───────────────────────────────
 export function ManageSubscriptionButton({ orgId }: { orgId: string }) {
@@ -28,6 +29,15 @@ export function ManageSubscriptionButton({ orgId }: { orgId: string }) {
       setLoading(false);
     }
   };
+
+  // Store app: the subscription is managed on the website only, no link
+  if (IS_NATIVE) {
+    return (
+      <p style={{ fontSize: 13, color: 'var(--label2)', lineHeight: 1.5, marginBottom: 8 }}>
+        {t('subscription.webOnlyManage')}
+      </p>
+    );
+  }
 
   return (
     <div style={{ marginBottom: 8 }}>

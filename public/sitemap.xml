@@ -128,19 +128,19 @@
   </url>
   <url>
     <loc>https://pepite-citron.com/privacy.html</loc>
-    <lastmod>2026-11-04</lastmod>
+    <lastmod>2026-12-18</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
   <url>
     <loc>https://pepite-citron.com/en/privacy</loc>
-    <lastmod>2026-11-04</lastmod>
+    <lastmod>2026-12-18</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
   <url>
     <loc>https://pepite-citron.com/nl/privacy</loc>
-    <lastmod>2026-11-04</lastmod>
+    <lastmod>2026-12-18</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
@@ -159,6 +159,24 @@
   <url>
     <loc>https://pepite-citron.com/nl/voorwaarden</loc>
     <lastmod>2026-11-04</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>https://pepite-citron.com/supprimer-mon-compte</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>https://pepite-citron.com/en/delete-account</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>https://pepite-citron.com/nl/account-verwijderen</loc>
+    <lastmod>2026-12-18</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
