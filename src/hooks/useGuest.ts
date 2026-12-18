@@ -38,11 +38,15 @@ export function useGuest() {
         try {
           const result = await api.validateGuestToken(guestParam);
           if (result && !result.used) {
-            const match = await api.getMatchById(result.match_id);
-            const orgId = match?.org_id;
+            // The guest is not a member: matches are members only (20260033),
+            // the link's team comes from get_vote_screen.
+            const screen = await api.getVoteScreen({ guestToken: guestParam });
+            const org = screen?.org;
             // The link's team wins, even over a signed-in user's own team.
-            if (orgId) openLinkOrg({ id: orgId, name: '', slug: '' });
+            // (The demo has a single team: nothing to switch to.)
+            // The token first: the team's reads then go through the guest link.
             setGuestToken(guestParam);
+            if (org?.id && !DEMO_MODE) openLinkOrg({ id: org.id, name: org.name, slug: '' });
             setGuestName(result.name);
             setGuestStatus('valid');
             navigate('/vote', { replace: true });

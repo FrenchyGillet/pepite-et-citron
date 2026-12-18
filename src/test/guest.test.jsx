@@ -39,7 +39,7 @@ describe("Guest token flow", () => {
     const match = await __demoAPI.createMatch('org-123', "Match test", [1, 2, 3, 4, 5], null, 1);
     const token = await __demoAPI.createGuestToken('org-123', "Tonton", match.id);
     // The token is valid but resolving the match throws (flaky network).
-    vi.spyOn(api, "getMatchById").mockRejectedValueOnce(new Error("network"));
+    vi.spyOn(api, "getVoteScreen").mockRejectedValueOnce(new Error("network"));
 
     renderApp({ initialPath: `/vote?guest=${token}` });
 

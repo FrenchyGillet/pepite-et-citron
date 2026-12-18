@@ -12,7 +12,7 @@ export function useLastMatch(orgId?: string | null) {
     if (activeMatch?.id != null) setLastMatchId(activeMatch.id);
   }, [activeMatch?.id, setLastMatchId]);
 
-  const { data: lastMatchById, isLoading: lastLoading } = useMatchById(!activeMatch ? lastMatchId : null);
+  const { data: lastMatchById, isLoading: lastLoading } = useMatchById(!activeMatch ? lastMatchId : null, orgId);
 
   return {
     activeMatch: activeMatch ?? null,

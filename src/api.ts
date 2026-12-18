@@ -4,11 +4,12 @@ import { isAbandonedVote, isDeadlinePassed } from '@/utils/deadline';
 import { DEFAULT_VOTE_OPEN_DELAY, dueOccurrence, localDateKey, nextOccurrence, votedByHand, type DemoSchedule } from '@/utils/schedule';
 import type {
   API, EntityId, Player, Match, MatchSchedule, Vote, GuestToken, Org, OrgMember, Team, UserSession,
-  IcalFeed, IcalSyncResult,
+  IcalFeed, IcalSyncResult, VoteLink, VoteScreen,
 } from '@/types';
 import { t } from '@/i18n';
 import { UserError } from '@/utils/errors';
 import { voterEditProblem } from '@/utils/voters';
+import { pickVoteScreenMatches, toLinkPlayer } from '@/utils/voteScreen';
 import { fr } from '@/i18n/fr';
 import { apiUrl, appOrigin } from '@/utils/platform';
 
@@ -96,6 +97,9 @@ export const demoState = {
   icalFeeds:    [] as IcalFeed[],
 };
 
+/** The one team of the demo, as get_org_public would give it. */
+const DEMO_ORG = { id: "demo-org", name: "Demo", slug: "demo" } as const;
+
 const demoVoteCount = (matchId: EntityId) => demoState.votes.filter(v => v.match_id === matchId).length;
 
 // When votes were launched by hand ("Maintenant"): they can stand for an occurrence.
@@ -157,7 +161,7 @@ export const demoAPI: API = {
   deleteAccount:   () => Promise.resolve(),
   createOrg:    (name, slug) => Promise.resolve({ id: "demo-org", name, slug }),
   getMyOrgs:    () => Promise.resolve([{ id: "demo-org", name: "Demo", slug: "demo", role: "admin" }]),
-  getOrgBySlug: () => Promise.resolve({ id: "demo-org", name: "Demo", slug: "demo" }),
+  getOrgBySlug: () => Promise.resolve({ ...DEMO_ORG }),
   getOrgMembers: () => Promise.resolve([] as OrgMember[]),
   addMember:    () => Promise.resolve(),
   removeMember: () => Promise.resolve(),
@@ -432,6 +436,23 @@ export const demoAPI: API = {
     const m = demoState.matches.find(m => m.id === id);
     return Promise.resolve(m && !isAbandonedVote(m, demoVoteCount(m.id)) ? m : null);
   },
+  // Mirrors get_vote_screen (20260033): a guest link sees its own match, the
+  // team link the open / counting votes and the latest closed one; never an
+  // account (user_id). Unknown link → null.
+  getVoteScreen: (link) => {
+    const players = demoState.players.map(toLinkPlayer);
+    if (link.guestToken) {
+      const token = demoState.guestTokens.find(g => g.token === link.guestToken);
+      const match = token && demoState.matches.find(m => m.id === token.match_id);
+      if (!match) return Promise.resolve(null);
+      return Promise.resolve({ org: { id: DEMO_ORG.id, name: DEMO_ORG.name }, players, matches: [match] });
+    }
+    if (!link.slug || link.slug !== DEMO_ORG.slug) return Promise.resolve(null);
+    // The front opens due votes and drops abandoned ones first (as getActiveMatch).
+    demoOpenDueSchedules();
+    demoState.matches = demoState.matches.filter(m => !isAbandonedVote(m, demoVoteCount(m.id)));
+    return Promise.resolve({ org: { ...DEMO_ORG }, players, matches: pickVoteScreenMatches(demoState.matches) });
+  },
 
   // Push notifications (no-op stubs in demo mode)
   subscribePush:   () => Promise.resolve(),
@@ -440,6 +461,60 @@ export const demoAPI: API = {
 };
 
 // ─── Real API ─────────────────────────────────────────────────────────────────
+
+/**
+ * Scheduled votes that are due open first (20260021), and an open vote left
+ * without a ballot for 24 h is deleted (20260020). Best effort: without these
+ * migrations the reads that follow still answer.
+ */
+async function openDueAndExpireVotes(orgId: string): Promise<void> {
+  const { error: openErr } = await supabase.rpc("open_due_scheduled_matches", { p_org_id: orgId });
+  if (openErr) console.warn("open_due_scheduled_matches:", openErr.message);
+  const { error: expireErr } = await supabase.rpc("delete_abandoned_votes", { p_org_id: orgId });
+  if (expireErr) console.warn("delete_abandoned_votes:", expireErr.message);
+}
+
+/** PostgREST's answer for a function the database does not have (yet). */
+export function isMissingFunction(error: { code?: string; message?: string } | null, status?: number): boolean {
+  if (!error) return false;
+  return error.code === "PGRST202" || error.code === "42883" || status === 404
+    || /could not find the function/i.test(error.message ?? "");
+}
+
+/**
+ * The vote screen read the way it was before get_vote_screen (20260033):
+ * players and matches were readable by anyone. Only used while the database
+ * lacks the function, so the front can be deployed first. Same shape and the
+ * same filtering as the RPC (no user_id, same matches).
+ */
+async function legacyVoteScreen(link: VoteLink): Promise<VoteScreen | null> {
+  let org: VoteScreen["org"];
+  let guestMatch: Match | null = null;
+  if (link.guestToken) {
+    const token = await realAPI.validateGuestToken(link.guestToken);
+    if (!token) return null;
+    guestMatch = (await run<Match[]>(supabase.from("matches").select("*").eq("id", token.match_id)))?.[0] ?? null;
+    if (!guestMatch?.org_id) return null;
+    org = { id: guestMatch.org_id, name: "" };
+  } else if (link.slug) {
+    const found = await realAPI.getOrgBySlug(link.slug);
+    if (!found) return null;
+    org = { id: found.id, name: found.name, slug: found.slug, plan: found.plan };
+  } else {
+    return null;
+  }
+
+  const players = (await run<Player[]>(
+    supabase.from("players").select("*").eq("org_id", org.id).order("name"),
+  ) ?? []).map(toLinkPlayer);
+
+  if (guestMatch) return { org, players, matches: [guestMatch] };
+  const active = await run<Match[]>(supabase.from("matches").select("*").eq("org_id", org.id)
+    .or("is_open.eq.true,phase.eq.counting").order("created_at", { ascending: false }));
+  const lastClosed = await run<Match[]>(supabase.from("matches").select("*").eq("org_id", org.id)
+    .eq("phase", "closed").order("created_at", { ascending: false }).limit(1));
+  return { org, players, matches: pickVoteScreenMatches([...(active ?? []), ...(lastClosed ?? [])]) };
+}
 /** POST /api/ical-feeds (20260029): the calendar is read server-side. */
 async function callIcalFeeds<T = unknown>(body: Record<string, unknown>): Promise<T> {
   const { data: { session } } = await supabase.auth.getSession();
@@ -678,13 +753,7 @@ export const realAPI: API = {
   // ── Matchs ────────────────────────────────────────────────────────────────
   getActiveMatch: (orgId) =>
     withRetry(async () => {
-      // A scheduled vote that is due opens first (20260021), and an open vote
-      // left without a ballot for 24 h is deleted (20260020). Best effort:
-      // without these migrations the select below still answers.
-      const { error: openErr } = await supabase.rpc("open_due_scheduled_matches", { p_org_id: team(orgId) });
-      if (openErr) console.warn("open_due_scheduled_matches:", openErr.message);
-      const { error: expireErr } = await supabase.rpc("delete_abandoned_votes", { p_org_id: team(orgId) });
-      if (expireErr) console.warn("delete_abandoned_votes:", expireErr.message);
+      await openDueAndExpireVotes(team(orgId));
       const { data, error } = await supabase.from("matches").select("*")
         .or("is_open.eq.true,phase.eq.counting")
         .eq("org_id", team(orgId))
@@ -768,6 +837,21 @@ export const realAPI: API = {
       if (error) throw new Error(error.message);
       const m = (data?.[0] as Match) ?? null;
       return m && !isAbandonedVote(m, m.vote_count ?? 0) ? m : null;
+    }),
+  // Link voters cannot read players / matches (members only, 20260033).
+  // Reads only: safe to retry. Falls back to the old direct reads while the
+  // database does not have get_vote_screen yet (deploy order: front first).
+  getVoteScreen: (link) =>
+    withRetry(async () => {
+      if (!link.guestToken && link.slug && link.orgId) await openDueAndExpireVotes(link.orgId);
+      const { data, error, status } = await supabase.rpc("get_vote_screen", {
+        p_slug: link.slug || null, p_guest_token: link.guestToken || null,
+      });
+      if (error) {
+        if (isMissingFunction(error, status)) return legacyVoteScreen(link);
+        throw Object.assign(new Error(error.message), { status });
+      }
+      return (data as VoteScreen | null) ?? null;
     }),
 
   // ── Saison ────────────────────────────────────────────────────────────────
