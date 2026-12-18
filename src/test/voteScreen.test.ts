@@ -10,7 +10,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { http, HttpResponse } from 'msw';
 import { server } from './server';
 import { BASE, RPC } from './handlers';
-import { demoAPI, demoState, realAPI, isMissingFunction, __resetDemoState as resetDemo } from '@/api';
+import { demoAPI, demoState, realAPI, __resetDemoState as resetDemo } from '@/api';
 import {
   pickVoteScreenMatches, screenActiveMatch, screenMatch, screenPlayers, toLinkPlayer,
   voteScreenPollMs, VOTE_SCREEN_POLL_MS,
@@ -73,76 +73,21 @@ describe('realAPI.getVoteScreen', () => {
     expect(tableRead).toBe(false);
   });
 
-  it('throws on any other error (no silent fallback that would hide it)', async () => {
+  it('throws when the database has no get_vote_screen (no more fallback to the tables)', async () => {
+    let tableRead = false;
+    server.use(
+      http.post(`${RPC}/get_vote_screen`, () => HttpResponse.json(
+        { code: 'PGRST202', message: 'Could not find the function public.get_vote_screen' }, { status: 404 })),
+      http.get(`${BASE}/players`, () => { tableRead = true; return HttpResponse.json([]); }),
+    );
+    await expect(realAPI.getVoteScreen({ slug: 'fc-test' })).rejects.toThrow(/get_vote_screen/);
+    expect(tableRead).toBe(false);
+  });
+
+  it('throws on any other error', async () => {
     server.use(http.post(`${RPC}/get_vote_screen`, () =>
       HttpResponse.json({ code: '42501', message: 'permission denied' }, { status: 403 })));
     await expect(realAPI.getVoteScreen({ slug: 'fc-test' })).rejects.toThrow(/permission denied/);
-  });
-
-  describe('fallback while the database has no get_vote_screen (front deployed first)', () => {
-    beforeEach(() => {
-      server.use(http.post(`${RPC}/get_vote_screen`, () => HttpResponse.json(
-        { code: 'PGRST202', message: 'Could not find the function public.get_vote_screen(p_guest_token, p_slug) in the schema cache' },
-        { status: 404 },
-      )));
-    });
-
-    it('team link: the old reads, filtered like the RPC, without user_id', async () => {
-      const matchQueries: string[] = [];
-      server.use(
-        http.post(`${RPC}/get_org_public`, () =>
-          HttpResponse.json([{ id: 'org-1', name: 'FC Test', slug: 'fc-test', plan: 'pro' }])),
-        http.get(`${BASE}/players`, () => HttpResponse.json([PLAYER])),
-        http.get(`${BASE}/matches`, ({ request }) => {
-          const q = new URL(request.url).search;
-          matchQueries.push(q);
-          return HttpResponse.json(q.includes('phase=eq.closed') ? [CLOSED2] : [OPEN]);
-        }),
-      );
-
-      const screen = await realAPI.getVoteScreen({ orgId: 'org-1', slug: 'fc-test' });
-
-      expect(screen?.org).toEqual({ id: 'org-1', name: 'FC Test', slug: 'fc-test', plan: 'pro' });
-      expect(screen?.players).toEqual([{
-        id: 'p1', name: 'Alice', nickname: 'Ali', avatar_emoji: '🦊', avatar_color: 'gold', archived_at: null,
-      }]);
-      expect(JSON.stringify(screen)).not.toContain('user-secret');
-      expect(screen?.matches.map(m => m.id)).toEqual(['open', 'c2']);
-      expect(matchQueries.every(q => q.includes('org_id=eq.org-1'))).toBe(true);
-    });
-
-    it('team link: an unknown slug gives null', async () => {
-      server.use(http.post(`${RPC}/get_org_public`, () => HttpResponse.json([])));
-      await expect(realAPI.getVoteScreen({ slug: 'nope' })).resolves.toBeNull();
-    });
-
-    it("guest link: the token's match and its team only", async () => {
-      server.use(
-        http.post(`${RPC}/validate_guest_token`, () =>
-          HttpResponse.json([{ id: 1, token: 'tok', name: 'Tonton', match_id: 'open', used: false, created_at: '' }])),
-        http.get(`${BASE}/matches`, () => HttpResponse.json([OPEN])),
-        http.get(`${BASE}/players`, () => HttpResponse.json([PLAYER])),
-      );
-      const screen = await realAPI.getVoteScreen({ guestToken: 'tok' });
-      expect(screen?.org).toEqual({ id: 'org-1', name: '' });
-      expect(screen?.matches).toEqual([OPEN]);
-      expect(screen?.players[0]).not.toHaveProperty('user_id');
-    });
-
-    it('guest link: an unknown token gives null', async () => {
-      server.use(http.post(`${RPC}/validate_guest_token`, () => HttpResponse.json([])));
-      await expect(realAPI.getVoteScreen({ guestToken: 'nope' })).resolves.toBeNull();
-    });
-  });
-});
-
-describe('isMissingFunction', () => {
-  it('knows PostgREST and Postgres "no such function"', () => {
-    expect(isMissingFunction({ code: 'PGRST202' })).toBe(true);
-    expect(isMissingFunction({ code: '42883' })).toBe(true);
-    expect(isMissingFunction({ message: 'x' }, 404)).toBe(true);
-    expect(isMissingFunction({ code: '42501', message: 'permission denied' }, 403)).toBe(false);
-    expect(isMissingFunction(null)).toBe(false);
   });
 });
 

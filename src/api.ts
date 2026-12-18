@@ -4,7 +4,7 @@ import { isAbandonedVote, isDeadlinePassed } from '@/utils/deadline';
 import { DEFAULT_VOTE_OPEN_DELAY, dueOccurrence, localDateKey, nextOccurrence, votedByHand, type DemoSchedule } from '@/utils/schedule';
 import type {
   API, EntityId, Player, Match, MatchSchedule, Vote, GuestToken, Org, OrgMember, Team, UserSession,
-  IcalFeed, IcalSyncResult, VoteLink, VoteScreen,
+  IcalFeed, IcalSyncResult, VoteScreen,
 } from '@/types';
 import { t } from '@/i18n';
 import { UserError } from '@/utils/errors';
@@ -12,6 +12,7 @@ import { voterEditProblem } from '@/utils/voters';
 import { pickVoteScreenMatches, toLinkPlayer } from '@/utils/voteScreen';
 import { fr } from '@/i18n/fr';
 import { apiUrl, appOrigin } from '@/utils/platform';
+import { unguessableSlug } from '@/utils/slug';
 
 export const DEMO_MODE = SUPABASE_URL.includes("VOTRE_PROJET");
 
@@ -474,47 +475,6 @@ async function openDueAndExpireVotes(orgId: string): Promise<void> {
   if (expireErr) console.warn("delete_abandoned_votes:", expireErr.message);
 }
 
-/** PostgREST's answer for a function the database does not have (yet). */
-export function isMissingFunction(error: { code?: string; message?: string } | null, status?: number): boolean {
-  if (!error) return false;
-  return error.code === "PGRST202" || error.code === "42883" || status === 404
-    || /could not find the function/i.test(error.message ?? "");
-}
-
-/**
- * The vote screen read the way it was before get_vote_screen (20260033):
- * players and matches were readable by anyone. Only used while the database
- * lacks the function, so the front can be deployed first. Same shape and the
- * same filtering as the RPC (no user_id, same matches).
- */
-async function legacyVoteScreen(link: VoteLink): Promise<VoteScreen | null> {
-  let org: VoteScreen["org"];
-  let guestMatch: Match | null = null;
-  if (link.guestToken) {
-    const token = await realAPI.validateGuestToken(link.guestToken);
-    if (!token) return null;
-    guestMatch = (await run<Match[]>(supabase.from("matches").select("*").eq("id", token.match_id)))?.[0] ?? null;
-    if (!guestMatch?.org_id) return null;
-    org = { id: guestMatch.org_id, name: "" };
-  } else if (link.slug) {
-    const found = await realAPI.getOrgBySlug(link.slug);
-    if (!found) return null;
-    org = { id: found.id, name: found.name, slug: found.slug, plan: found.plan };
-  } else {
-    return null;
-  }
-
-  const players = (await run<Player[]>(
-    supabase.from("players").select("*").eq("org_id", org.id).order("name"),
-  ) ?? []).map(toLinkPlayer);
-
-  if (guestMatch) return { org, players, matches: [guestMatch] };
-  const active = await run<Match[]>(supabase.from("matches").select("*").eq("org_id", org.id)
-    .or("is_open.eq.true,phase.eq.counting").order("created_at", { ascending: false }));
-  const lastClosed = await run<Match[]>(supabase.from("matches").select("*").eq("org_id", org.id)
-    .eq("phase", "closed").order("created_at", { ascending: false }).limit(1));
-  return { org, players, matches: pickVoteScreenMatches([...(active ?? []), ...(lastClosed ?? [])]) };
-}
 /** POST /api/ical-feeds (20260029): the calendar is read server-side. */
 async function callIcalFeeds<T = unknown>(body: Record<string, unknown>): Promise<T> {
   const { data: { session } } = await supabase.auth.getSession();
@@ -594,8 +554,8 @@ export const realAPI: API = {
 
   // ── Organisations ─────────────────────────────────────────────────────────
   createOrg: async (name, slug) => {
-    const suffix = () => Math.random().toString(36).slice(2, 6);
-    const candidates = [slug, `${slug}-${suffix()}`, `${slug}-${suffix()}`];
+    // Never the bare name: a guessable slug would open the roster to anyone.
+    const candidates = [unguessableSlug(slug), unguessableSlug(slug), unguessableSlug(slug)];
 
     let finalSlug: string | null = null;
     for (const s of candidates) {
@@ -839,18 +799,14 @@ export const realAPI: API = {
       return m && !isAbandonedVote(m, m.vote_count ?? 0) ? m : null;
     }),
   // Link voters cannot read players / matches (members only, 20260033).
-  // Reads only: safe to retry. Falls back to the old direct reads while the
-  // database does not have get_vote_screen yet (deploy order: front first).
+  // Reads only: safe to retry.
   getVoteScreen: (link) =>
     withRetry(async () => {
       if (!link.guestToken && link.slug && link.orgId) await openDueAndExpireVotes(link.orgId);
       const { data, error, status } = await supabase.rpc("get_vote_screen", {
         p_slug: link.slug || null, p_guest_token: link.guestToken || null,
       });
-      if (error) {
-        if (isMissingFunction(error, status)) return legacyVoteScreen(link);
-        throw Object.assign(new Error(error.message), { status });
-      }
+      if (error) throw Object.assign(new Error(error.message), { status });
       return (data as VoteScreen | null) ?? null;
     }),
 
