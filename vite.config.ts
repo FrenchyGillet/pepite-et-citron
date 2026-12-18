@@ -83,8 +83,24 @@ const NATIVE_OUT_DIR = "dist-native";
 const WEB_ONLY_FILES = [
   "landing.html", "landing.js", "guide.css", "lang-switch.css", "lang-switch.js",
   "privacy.html", "terms.html", "robots.txt", "sitemap.xml", "manifest.webmanifest",
-  "pwa-guard.js", "guides", "en", "nl",
+  "pwa-guard.js", "guides", "en", "nl", ".well-known",
 ];
+
+/**
+ * Content Security Policy of the store app (no Vercel headers there): the
+ * page may only talk to our API, Supabase and Sentry.
+ */
+const NATIVE_CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self'",
+  "connect-src 'self' https://pepite-citron.com https://*.supabase.co wss://*.supabase.co https://*.ingest.sentry.io",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "frame-src 'none'",
+].join("; ");
 
 /**
  * The store app build: Capacitor opens index.html, so app.html is renamed;
@@ -96,6 +112,7 @@ function nativeBuild(): Plugin {
     apply: "build",
     transformIndexHtml(html) {
       return html
+        .replace("<head>", `<head>\n    <meta http-equiv="Content-Security-Policy" content="${NATIVE_CSP}" />`)
         .replace(/\s*<link rel="manifest"[^>]*>/, "")
         .replace(/\s*<!-- Umami Analytics[\s\S]*?<\/script>/, "");
     },
