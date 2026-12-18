@@ -6,6 +6,7 @@
  * and the offline vote queue (pepite_offline_vote_v*) — a ballot waiting for
  * the network belongs to the voter and must still be sent.
  */
+import { IS_NATIVE } from '@/utils/platform';
 const PERSONAL_KEYS = [
   'pepite_query_cache',     // persisted TanStack cache: ballots, comments, rosters
   'pepite_voter_identity',  // "who am I" on the vote screen (older, unscoped)
@@ -43,6 +44,12 @@ export function clearLocalPersonalData(storage: Storage = window.localStorage): 
  */
 export async function unsubscribeDeviceFromPush(): Promise<void> {
   try {
+    if (IS_NATIVE) {
+      // Store app: FCM token invalidated, the server drops it at the next send
+      await (await import('@/native/push')).unregisterNativePush();
+      window.localStorage.removeItem('pepite_push_subscribed');
+      return;
+    }
     if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
     const registration = await navigator.serviceWorker.getRegistration();
     const subscription = await registration?.pushManager?.getSubscription();

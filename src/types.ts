@@ -328,6 +328,8 @@ export interface API {
   // Push notifications
   subscribePush(orgId: string, sub: PushSubscriptionJSON): Promise<void>;
   unsubscribePush(orgId: string, endpoint: string): Promise<void>;
+  /** Store app: saves this device's FCM token for the team (migration 20260032). */
+  subscribeNativePush(orgId: string, token: string): Promise<void>;
 }
 
 // ─── Push notification types ──────────────────────────────────────────────────

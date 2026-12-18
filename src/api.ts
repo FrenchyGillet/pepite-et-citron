@@ -436,6 +436,7 @@ export const demoAPI: API = {
   // Push notifications (no-op stubs in demo mode)
   subscribePush:   () => Promise.resolve(),
   unsubscribePush: () => Promise.resolve(),
+  subscribeNativePush: () => Promise.resolve(),
 };
 
 // ─── Real API ─────────────────────────────────────────────────────────────────
@@ -1010,6 +1011,15 @@ export const realAPI: API = {
       .delete()
       .eq('org_id', orgId)
       .eq('endpoint', endpoint);
+    if (error) throw new Error(error.message);
+  },
+  subscribeNativePush: async (orgId, token) => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error('Non authentifié');
+    const { error } = await supabase.from('push_subscriptions').upsert(
+      { user_id: user.id, org_id: orgId, kind: 'fcm', endpoint: `fcm:${token}`, p256dh: null, auth: null },
+      { onConflict: 'user_id,org_id,endpoint' },
+    );
     if (error) throw new Error(error.message);
   },
 };

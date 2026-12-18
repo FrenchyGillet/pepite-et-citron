@@ -4,6 +4,7 @@ import { App as CapApp } from '@capacitor/app';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { api } from '@/api';
 import { appLinkAction } from '@/native/deepLinks';
+import { onNotificationTap } from '@/native/push';
 import { useAppStore } from '@/store/appStore';
 
 /** Screen the Android back button leaves the app from. */
@@ -13,6 +14,7 @@ const HOME_PATH = '/vote';
  * Android / iOS glue, mounted only in the store app (App.tsx, IS_NATIVE):
  *  - back button: closes the open dialog, then goes back, then leaves;
  *  - App Links (vote links, password reset) open the right screen;
+ *  - a tapped notification opens its screen;
  *  - status bar follows the light / dark theme.
  * Renders nothing.
  */
@@ -63,7 +65,12 @@ export function NativeBridge() {
     // Link that started the app (cold start)
     void CapApp.getLaunchUrl().then(launch => { if (launch?.url) void openLink(launch.url); });
 
-    return () => { for (const h of handles) void h.then(l => l.remove()); };
+    const stopTaps = onNotificationTap(path => navigate(path));
+
+    return () => {
+      for (const h of handles) void h.then(l => l.remove());
+      stopTaps();
+    };
     // navigate and the store setter are stable
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
