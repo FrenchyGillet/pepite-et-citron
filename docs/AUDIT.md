@@ -54,6 +54,8 @@ Date : 18 décembre 2026. Branche : `feature/store-release`. Audit en lecture se
 
 `npm audit --omit=dev` : 8 vulnérabilités (4 modérées, 4 élevées), dont zod < 4.6.6. Correctifs disponibles sans changement majeur.
 
+Après `npm audit fix` (sans `--force`), il en reste 3 : `satori` et `sharp`, tirés par `@vercel/og` 0.x. Le correctif impose `@vercel/og` 1.x, qui a déjà cassé les déploiements Vercel : on le garde en 0.x. Risque accepté. `api/og.tsx` produit côté serveur une image fixe et ne lit aucun paramètre de la requête. Il n'est pas embarqué dans l'app mobile.
+
 ## 4. Données personnelles
 
 Cet inventaire sert de base au formulaire Data safety et aux étiquettes Apple (voir `docs/DATA_SAFETY.md`).
