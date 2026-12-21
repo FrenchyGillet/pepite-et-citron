@@ -19,10 +19,12 @@ import { escapeHtml } from './_lib/http.js';
 import { unsubscribeUrl } from './_lib/unsubscribe.js';
 import { emailProvider, sendEmails } from './_lib/email.js';
 import { renderVoteOpenEmail } from './_lib/voteOpenEmail.js';
+import { applyCors } from './_lib/cors.js';
 
 const APP_URL = process.env.VITE_APP_URL || 'https://pepite-citron.com';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
+  if (applyCors(req, res)) return; // the Android / iOS app is cross-origin
   if (req.method !== 'POST') return res.status(405).end();
 
   // No email provider configured — fail silently

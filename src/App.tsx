@@ -116,7 +116,7 @@ export default function App() {
   const { activeMatch, lastMatch, isLoading: matchLoading } = useLastMatch(currentOrg?.id);
 
   // ── Realtime subscriptions ──────────────────────────────────────────────
-  useRealtime(currentOrg?.id, activeMatch?.id);
+  useRealtime(currentOrg?.id, activeMatch);
 
   // ── Wake-up: refresh all data when app returns to foreground ───────────────
   // Handles iOS PWA where the Realtime WebSocket dies in the background.

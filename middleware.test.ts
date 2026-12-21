@@ -52,3 +52,27 @@ describe('/sweat (printed QR code)', () => {
     expect(read('robots.txt')).toMatch(/^Disallow: \/$/m);
   });
 });
+
+describe('/api rate limit and the store app (CORS)', () => {
+  const call = (method: string, ip: string, origin?: string) => middleware(new Request(`${ORIGIN}/api/delete-account`, {
+    method,
+    headers: { 'x-forwarded-for': ip, ...(origin ? { origin } : {}) },
+  }));
+
+  it('does not count the preflight of the app', () => {
+    for (let i = 0; i < 10; i++) expect(call('OPTIONS', '10.0.0.1', 'https://localhost')).toBeUndefined();
+    expect(call('POST', '10.0.0.1', 'https://localhost')).toBeUndefined();
+  });
+
+  it('lets the app read its 429 (CORS headers), and only the app', () => {
+    for (let i = 0; i < 3; i++) call('POST', '10.0.0.2', 'https://localhost');
+    const limited = call('POST', '10.0.0.2', 'https://localhost');
+    expect(limited?.status).toBe(429);
+    expect(limited?.headers.get('Access-Control-Allow-Origin')).toBe('https://localhost');
+
+    for (let i = 0; i < 3; i++) call('POST', '10.0.0.3', 'https://evil.example');
+    const other = call('POST', '10.0.0.3', 'https://evil.example');
+    expect(other?.status).toBe(429);
+    expect(other?.headers.get('Access-Control-Allow-Origin')).toBeNull();
+  });
+});

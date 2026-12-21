@@ -997,12 +997,18 @@ describe('realAPI', () => {
   describe('createOrg', () => {
     it('calls create_organization RPC then fetches and returns the org', async () => {
       const org = { id: 'org-1', name: 'Test FC', slug: 'test-fc' };
+      let sentSlug = '';
       server.use(
-        http.post(`${RPC}/create_organization`, () => HttpResponse.json(null)),
+        http.post(`${RPC}/create_organization`, async ({ request }) => {
+          sentSlug = ((await request.json()) as { org_slug: string }).org_slug;
+          return HttpResponse.json(null);
+        }),
         http.get(`${BASE}/organizations`, () => HttpResponse.json([org])),
       );
       const result = await realAPI.createOrg('Test FC', 'test-fc');
       expect(result.name).toBe('Test FC');
+      // Never the bare name: the vote link must not be guessable.
+      expect(sentSlug).toMatch(/^test-fc-[a-z0-9]{6}$/);
     });
 
     it('throws when all slug candidates are taken', async () => {

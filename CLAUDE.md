@@ -14,6 +14,7 @@
 ### Décisions produit à respecter
 - **Aucun joueur n'est obligé de créer un compte** : on vote via le lien d'équipe (`/vote?org=slug`, choix de son prénom) ou un lien invité à usage unique (`?guest=token`).
 - **Les votes sont anonymes pour l'équipe** : seuls les admins voient qui a voté quoi (`get_match_votes` masque l'identité pour les autres).
+- **Effectif et matchs réservés aux membres** (20260033) : un votant par lien (non membre) lit l'écran de vote via la RPC `get_vote_screen` (jamais `user_id`), et la scrute à intervalle (`useVoteLink`, `utils/voteScreen.ts`) car Realtime respecte la RLS.
 
 ---
 
@@ -33,6 +34,7 @@ pepite-citron/
 │   └── delete-account.ts
 ├── supabase/
 │   ├── migrations/            ← migrations SQL numérotées (YYYYMMNN_nom.sql)
+│   ├── tests/                 ← contrôles SQL à coller dans le SQL Editor (rls_isolation.sql)
 │   └── schema.sql             ← ancien schéma, NON à jour : la vérité est dans migrations/
 ├── public/                    ← landing.html, privacy.html, terms.html, icônes,
 │                                guides/ (pages SEO « homme du match », style guide.css)

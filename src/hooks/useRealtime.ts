@@ -1,35 +1,60 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 import { DEMO_MODE } from '@/api';
-import { queryKeys } from '@/hooks/queries';
-import type { EntityId } from '@/types';
+import { queryKeys, useVoteLink } from '@/hooks/queries';
+import type { EntityId, Match } from '@/types';
 
 /**
- * Supabase Realtime subscription on matches.
+ * Keeps the vote screen live: Supabase Realtime for team members, polling for
+ * link voters.
  *
- * votes is not published (no SELECT policy since 20260008). Every vote bumps
- * matches.vote_count through a trigger (20260013), so a matches UPDATE event
- * also means "the vote count changed".
+ * Members: a subscription on matches. votes is not published (no SELECT
+ * policy since 20260008). Every vote bumps matches.vote_count through a
+ * trigger (20260013), so a matches UPDATE event also means "the vote count
+ * changed". On any change the relevant TanStack Query cache keys are
+ * invalidated so all components refetch exactly the data they need.
  *
- * Replaces the 5-second polling loops that were on useActiveMatch / useVotes.
- * On any DB change the relevant TanStack Query cache keys are invalidated so
- * all components refetch exactly the data they need, with no wasted traffic.
+ * Link voters (?org= / ?guest=, not members): Realtime respects RLS and
+ * matches is members only since 20260033, so no event reaches them.
+ * useActiveMatch polls get_vote_screen for them instead; when the polled
+ * match changes (a vote, a phase, a revealed ballot) the counter and the
+ * ballots are refetched here, as the matches event did.
  *
  * Skipped entirely in DEMO_MODE (no Supabase project to connect to).
  *
  * Channel lifecycle:
- *  - Re-subscribes when orgId or activeMatchId changes.
+ *  - Re-subscribes when orgId or the active match changes.
  *  - Previous channel is removed before creating the new one (React cleanup).
  */
 export function useRealtime(
   orgId: string | null | undefined,
-  activeMatchId: EntityId | null | undefined,
+  activeMatch: Match | null | undefined,
 ) {
   const queryClient = useQueryClient();
+  const isLinkVoter = useVoteLink(orgId) != null;
+  const activeMatchId: EntityId | null = activeMatch?.id ?? null;
 
+  // ── Link voters: the polled match stands in for the events ────────────────
+  const fingerprint = activeMatch
+    ? `${activeMatch.id}:${activeMatch.phase}:${activeMatch.vote_count ?? 0}:${activeMatch.revealed_count}`
+    : null;
+  const previous = useRef<{ fingerprint: string | null; matchId: EntityId | null }>({ fingerprint, matchId: activeMatchId });
   useEffect(() => {
-    if (DEMO_MODE || !orgId) return;
+    const before = previous.current;
+    previous.current = { fingerprint, matchId: activeMatchId };
+    if (DEMO_MODE || !isLinkVoter || before.fingerprint === fingerprint) return;
+    // The match that changed, or the one that just closed (its results).
+    for (const id of new Set([activeMatchId, before.matchId])) {
+      if (id == null) continue;
+      void queryClient.invalidateQueries({ queryKey: queryKeys.voteCount(id) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.votes(id) });
+    }
+  }, [fingerprint, activeMatchId, isLinkVoter, queryClient]);
+
+  // ── Members: Realtime ──────────────────────────────────────────────────────
+  useEffect(() => {
+    if (DEMO_MODE || !orgId || isLinkVoter) return;
 
     // Include activeMatchId in the channel name so React always creates a
     // fresh channel (its handler closes over activeMatchId) when the match changes.
@@ -80,5 +105,5 @@ export function useRealtime(
     });
 
     return () => { void supabase.removeChannel(channel); };
-  }, [orgId, activeMatchId, queryClient]);
+  }, [orgId, activeMatchId, isLinkVoter, queryClient]);
 }

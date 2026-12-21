@@ -22,6 +22,7 @@ import { Toast } from './Toast';
 import { SetupChecklist } from './SetupChecklist';
 import { PushNotificationBanner } from './PushNotificationBanner';
 import { t } from '@/i18n';
+import { appOrigin } from '@/utils/platform';
 
 interface AdminViewProps {
   /** false for a captain: match of the day only, no roster or settings. */
@@ -78,7 +79,7 @@ export function AdminView({ isAdmin = true, players, activeMatch, currentOrg, on
 
   const copyOrgLink = async () => {
     if (!currentOrg) return;
-    await copyToClipboard(`${window.location.origin}/vote?org=${currentOrg.slug}`);
+    await copyToClipboard(`${appOrigin()}/vote?org=${currentOrg.slug}`);
     track(EVENTS.ORG_LINK_COPIED);
     setToast(t('common.copied'));
     markLinkShared();

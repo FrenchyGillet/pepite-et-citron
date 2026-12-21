@@ -23,6 +23,7 @@ import { requireOrgAdmin } from './_lib/auth.js';
 import { icalFeedSchema } from './_lib/validation.js';
 import { CalendarError, ICAL_ERRORS, fetchCalendar, parseFeedLink } from './_lib/ical.js';
 import { applyCalendar, syncFeed, type FeedRow } from './_lib/icalSync.js';
+import { applyCors } from './_lib/cors.js';
 
 /** More than this is a mistake (a pasted link list), not a league and a cup. */
 const MAX_FEEDS_PER_TEAM = 5;
@@ -37,6 +38,7 @@ export const ICAL_FEED_ERRORS = {
 const FEED_COLUMNS = 'id, url, team_id, calendar_name, last_synced_at, last_error, created_at';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
+  if (applyCors(req, res)) return; // the Android / iOS app is cross-origin
   if (req.method !== 'POST') return res.status(405).end();
 
   const parsed = icalFeedSchema.safeParse(req.body);

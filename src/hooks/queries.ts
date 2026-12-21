@@ -1,7 +1,8 @@
 import { useQuery, useQueries } from '@tanstack/react-query';
 import { api, DEMO_MODE } from '@/api';
 import { useAppStore } from '@/store/appStore';
-import type { EntityId } from '@/types';
+import { screenActiveMatch, screenMatch, screenPlayers, voteScreenPollMs } from '@/utils/voteScreen';
+import type { EntityId, Match, VoteLink } from '@/types';
 
 export const queryKeys = {
   players:       (orgId?: string | null)               => ['players',       orgId]    as const,
@@ -23,34 +24,68 @@ export const queryKeys = {
 } as const;
 
 const orgEnabled = (orgId?: string | null) => DEMO_MODE || !!orgId;
+
+/**
+ * The link a non-member reaches this team's vote screen through (team link
+ * or guest link), or null for a member. Players and matches are members only
+ * (20260033): a link voter reads them through get_vote_screen instead, and
+ * polls it (Realtime respects RLS, so no events reach them).
+ */
+export function useVoteLink(orgId?: string | null): VoteLink | null {
+  const isMember   = useAppStore(s => !!orgId && s.myOrgs.some(o => o.id === orgId));
+  const linkSlug   = useAppStore(s => (s.linkOrg && s.linkOrg.id === orgId ? s.linkOrg.slug : null) || null);
+  const guestToken = useAppStore(s => s.guestToken);
+  if (DEMO_MODE || !orgId || isMember) return null;
+  if (guestToken) return { orgId, guestToken };
+  if (linkSlug)   return { orgId, slug: linkSlug };
+  return null;
+}
+
+/** Cache keys of a link voter's reads: apart from a member's (no user_id in them). */
+const viaLink = <K extends readonly unknown[]>(key: K, link: VoteLink | null) =>
+  link ? [...key, 'link', link.guestToken ?? link.slug] as const : key;
 /** The team a query loads: the one in its key, never another (the demo ignores it). */
 export const scope = (orgId?: string | null) => orgId ?? '';
 
 export function usePlayers(orgId?: string | null) {
+  const link = useVoteLink(orgId);
   return useQuery({
-    queryKey: queryKeys.players(orgId),
-    queryFn: () => api.getPlayers(scope(orgId)),
+    queryKey: viaLink(queryKeys.players(orgId), link),
+    queryFn: () => link
+      ? api.getVoteScreen(link).then(s => screenPlayers(s, orgId))
+      : api.getPlayers(scope(orgId)),
     enabled: orgEnabled(orgId),
     staleTime: 30_000,
   });
 }
 
 export function useActiveMatch(orgId?: string | null) {
+  const link = useVoteLink(orgId);
   return useQuery({
-    queryKey: queryKeys.activeMatch(orgId),
-    queryFn: () => api.getActiveMatch(scope(orgId)),
+    queryKey: viaLink(queryKeys.activeMatch(orgId), link),
+    queryFn: () => link
+      ? api.getVoteScreen(link).then(s => screenActiveMatch(s, orgId))
+      : api.getActiveMatch(scope(orgId)),
     enabled: orgEnabled(orgId),
     // staleTime: 0 — always considered stale so window-focus (or useWakeUp)
     // triggers an immediate refetch.  This is the safety net when Realtime
     // is disconnected (e.g. app was backgrounded on iOS).
     staleTime: 0,
+    // Link voters get no Realtime events: poll (in the foreground only).
+    refetchInterval: link
+      ? (query) => voteScreenPollMs(query.state.data as Match | null | undefined)
+      : false,
   });
 }
 
-export function useMatchById(id: EntityId | null | undefined) {
+/** `orgId`: the team of the match, so a link voter reads it through their link. */
+export function useMatchById(id: EntityId | null | undefined, orgId?: string | null) {
+  const link = useVoteLink(orgId);
   return useQuery({
-    queryKey: queryKeys.matchById(id),
-    queryFn: () => api.getMatchById(id!),
+    queryKey: viaLink(queryKeys.matchById(id), link),
+    queryFn: () => link
+      ? api.getVoteScreen(link).then(s => screenMatch(s, orgId, id!))
+      : api.getMatchById(id!),
     enabled: id != null,
     staleTime: 10_000,
   });

@@ -218,6 +218,31 @@ export interface UserSession {
   access_token?: string;
 }
 
+// ─── Vote screen of a link voter (20260033) ──────────────────────────────────
+
+/**
+ * How someone who is not a member of the team reaches its vote screen: the
+ * team link (`?org=slug`) or a single-use guest link (`?guest=token`).
+ * `orgId` is the team the screen is shown for, when already known.
+ */
+export interface VoteLink {
+  orgId?: string;
+  slug?: string | null;
+  guestToken?: string | null;
+}
+
+/**
+ * What get_vote_screen gives a link voter, and nothing more: the roster
+ * without accounts (no user_id), the open / counting votes and the latest
+ * closed one (a guest link: its own match only).
+ */
+export interface VoteScreen {
+  /** A guest link does not give away the team link: no slug, no plan. */
+  org: Pick<Org, 'id' | 'name'> & Partial<Pick<Org, 'slug' | 'plan'>>;
+  players: Player[];
+  matches: Match[];
+}
+
 // ─── API interface ────────────────────────────────────────────────────────────
 
 /**
@@ -234,6 +259,8 @@ export interface API {
   onAuthChange(callback: (event: string, session: UserSession | null) => void): { unsubscribe: () => void };
   resetPassword(email: string): Promise<void>;
   updatePassword(password: string): Promise<void>;
+  /** Android app: opens the session carried by a password-reset link. */
+  setRecoverySession(accessToken: string, refreshToken: string): Promise<void>;
   deleteAccount(): Promise<void>;
 
   // Orgs
@@ -261,6 +288,11 @@ export interface API {
   getActiveMatch(orgId: string): Promise<Match | null>;
   getMatches(orgId: string): Promise<Match[]>;
   getMatchById(id: EntityId): Promise<Match | null>;
+  /**
+   * The vote screen of a link voter, who cannot read players / matches
+   * (members only since 20260033). Null when the link leads nowhere.
+   */
+  getVoteScreen(link: VoteLink): Promise<VoteScreen | null>;
   createMatch(orgId: string, label: string, presentIds: EntityId[], teamId: EntityId | null, season: number, pepiteCount?: 2 | 3, voteDeadline?: string | null): Promise<Match>;
   /** A closed match carrying a hand-entered result (no vote). */
   createManualMatch(orgId: string, input: ManualMatchInput): Promise<Match>;
@@ -326,6 +358,8 @@ export interface API {
   // Push notifications
   subscribePush(orgId: string, sub: PushSubscriptionJSON): Promise<void>;
   unsubscribePush(orgId: string, endpoint: string): Promise<void>;
+  /** Store app: saves this device's FCM token for the team (migration 20260032). */
+  subscribeNativePush(orgId: string, token: string): Promise<void>;
 }
 
 // ─── Push notification types ──────────────────────────────────────────────────

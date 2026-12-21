@@ -4,12 +4,15 @@ import { isAbandonedVote, isDeadlinePassed } from '@/utils/deadline';
 import { DEFAULT_VOTE_OPEN_DELAY, dueOccurrence, localDateKey, nextOccurrence, votedByHand, type DemoSchedule } from '@/utils/schedule';
 import type {
   API, EntityId, Player, Match, MatchSchedule, Vote, GuestToken, Org, OrgMember, Team, UserSession,
-  IcalFeed, IcalSyncResult,
+  IcalFeed, IcalSyncResult, VoteScreen,
 } from '@/types';
 import { t } from '@/i18n';
 import { UserError } from '@/utils/errors';
 import { voterEditProblem } from '@/utils/voters';
+import { pickVoteScreenMatches, toLinkPlayer } from '@/utils/voteScreen';
 import { fr } from '@/i18n/fr';
+import { apiUrl, appOrigin } from '@/utils/platform';
+import { unguessableSlug } from '@/utils/slug';
 
 export const DEMO_MODE = SUPABASE_URL.includes("VOTRE_PROJET");
 
@@ -95,6 +98,9 @@ export const demoState = {
   icalFeeds:    [] as IcalFeed[],
 };
 
+/** The one team of the demo, as get_org_public would give it. */
+const DEMO_ORG = { id: "demo-org", name: "Demo", slug: "demo" } as const;
+
 const demoVoteCount = (matchId: EntityId) => demoState.votes.filter(v => v.match_id === matchId).length;
 
 // When votes were launched by hand ("Maintenant"): they can stand for an occurrence.
@@ -152,10 +158,11 @@ export const demoAPI: API = {
   onAuthChange:   () => ({ unsubscribe: () => {} }),
   resetPassword:  () => Promise.resolve(),
   updatePassword:  () => Promise.resolve(),
+  setRecoverySession: () => Promise.resolve(),
   deleteAccount:   () => Promise.resolve(),
   createOrg:    (name, slug) => Promise.resolve({ id: "demo-org", name, slug }),
   getMyOrgs:    () => Promise.resolve([{ id: "demo-org", name: "Demo", slug: "demo", role: "admin" }]),
-  getOrgBySlug: () => Promise.resolve({ id: "demo-org", name: "Demo", slug: "demo" }),
+  getOrgBySlug: () => Promise.resolve({ ...DEMO_ORG }),
   getOrgMembers: () => Promise.resolve([] as OrgMember[]),
   addMember:    () => Promise.resolve(),
   removeMember: () => Promise.resolve(),
@@ -430,19 +437,50 @@ export const demoAPI: API = {
     const m = demoState.matches.find(m => m.id === id);
     return Promise.resolve(m && !isAbandonedVote(m, demoVoteCount(m.id)) ? m : null);
   },
+  // Mirrors get_vote_screen (20260033): a guest link sees its own match, the
+  // team link the open / counting votes and the latest closed one; never an
+  // account (user_id). Unknown link → null.
+  getVoteScreen: (link) => {
+    const players = demoState.players.map(toLinkPlayer);
+    if (link.guestToken) {
+      const token = demoState.guestTokens.find(g => g.token === link.guestToken);
+      const match = token && demoState.matches.find(m => m.id === token.match_id);
+      if (!match) return Promise.resolve(null);
+      return Promise.resolve({ org: { id: DEMO_ORG.id, name: DEMO_ORG.name }, players, matches: [match] });
+    }
+    if (!link.slug || link.slug !== DEMO_ORG.slug) return Promise.resolve(null);
+    // The front opens due votes and drops abandoned ones first (as getActiveMatch).
+    demoOpenDueSchedules();
+    demoState.matches = demoState.matches.filter(m => !isAbandonedVote(m, demoVoteCount(m.id)));
+    return Promise.resolve({ org: { ...DEMO_ORG }, players, matches: pickVoteScreenMatches(demoState.matches) });
+  },
 
   // Push notifications (no-op stubs in demo mode)
   subscribePush:   () => Promise.resolve(),
   unsubscribePush: () => Promise.resolve(),
+  subscribeNativePush: () => Promise.resolve(),
 };
 
 // ─── Real API ─────────────────────────────────────────────────────────────────
+
+/**
+ * Scheduled votes that are due open first (20260021), and an open vote left
+ * without a ballot for 24 h is deleted (20260020). Best effort: without these
+ * migrations the reads that follow still answer.
+ */
+async function openDueAndExpireVotes(orgId: string): Promise<void> {
+  const { error: openErr } = await supabase.rpc("open_due_scheduled_matches", { p_org_id: orgId });
+  if (openErr) console.warn("open_due_scheduled_matches:", openErr.message);
+  const { error: expireErr } = await supabase.rpc("delete_abandoned_votes", { p_org_id: orgId });
+  if (expireErr) console.warn("delete_abandoned_votes:", expireErr.message);
+}
+
 /** POST /api/ical-feeds (20260029): the calendar is read server-side. */
 async function callIcalFeeds<T = unknown>(body: Record<string, unknown>): Promise<T> {
   const { data: { session } } = await supabase.auth.getSession();
   const token = session?.access_token;
   if (!token) throw new Error('Non connecté');
-  const res = await fetch('/api/ical-feeds', {
+  const res = await fetch(apiUrl('/api/ical-feeds'), {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -484,7 +522,7 @@ export const realAPI: API = {
   },
   resetPassword: async (email) => {
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/login`,
+      redirectTo: `${appOrigin()}/login`,
     });
     if (error) throw new Error(error.message);
   },
@@ -492,11 +530,15 @@ export const realAPI: API = {
     const { error } = await supabase.auth.updateUser({ password });
     if (error) throw new Error(error.message);
   },
+  setRecoverySession: async (accessToken, refreshToken) => {
+    const { error } = await supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
+    if (error) throw new Error(error.message);
+  },
   deleteAccount: async () => {
     const { data: { session } } = await supabase.auth.getSession();
     const token = session?.access_token;
     if (!token) throw new Error('Non connecté');
-    const res = await fetch('/api/delete-account', {
+    const res = await fetch(apiUrl('/api/delete-account'), {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}` },
     });
@@ -512,8 +554,8 @@ export const realAPI: API = {
 
   // ── Organisations ─────────────────────────────────────────────────────────
   createOrg: async (name, slug) => {
-    const suffix = () => Math.random().toString(36).slice(2, 6);
-    const candidates = [slug, `${slug}-${suffix()}`, `${slug}-${suffix()}`];
+    // Never the bare name: a guessable slug would open the roster to anyone.
+    const candidates = [unguessableSlug(slug), unguessableSlug(slug), unguessableSlug(slug)];
 
     let finalSlug: string | null = null;
     for (const s of candidates) {
@@ -671,13 +713,7 @@ export const realAPI: API = {
   // ── Matchs ────────────────────────────────────────────────────────────────
   getActiveMatch: (orgId) =>
     withRetry(async () => {
-      // A scheduled vote that is due opens first (20260021), and an open vote
-      // left without a ballot for 24 h is deleted (20260020). Best effort:
-      // without these migrations the select below still answers.
-      const { error: openErr } = await supabase.rpc("open_due_scheduled_matches", { p_org_id: team(orgId) });
-      if (openErr) console.warn("open_due_scheduled_matches:", openErr.message);
-      const { error: expireErr } = await supabase.rpc("delete_abandoned_votes", { p_org_id: team(orgId) });
-      if (expireErr) console.warn("delete_abandoned_votes:", expireErr.message);
+      await openDueAndExpireVotes(team(orgId));
       const { data, error } = await supabase.from("matches").select("*")
         .or("is_open.eq.true,phase.eq.counting")
         .eq("org_id", team(orgId))
@@ -761,6 +797,17 @@ export const realAPI: API = {
       if (error) throw new Error(error.message);
       const m = (data?.[0] as Match) ?? null;
       return m && !isAbandonedVote(m, m.vote_count ?? 0) ? m : null;
+    }),
+  // Link voters cannot read players / matches (members only, 20260033).
+  // Reads only: safe to retry.
+  getVoteScreen: (link) =>
+    withRetry(async () => {
+      if (!link.guestToken && link.slug && link.orgId) await openDueAndExpireVotes(link.orgId);
+      const { data, error, status } = await supabase.rpc("get_vote_screen", {
+        p_slug: link.slug || null, p_guest_token: link.guestToken || null,
+      });
+      if (error) throw Object.assign(new Error(error.message), { status });
+      return (data as VoteScreen | null) ?? null;
     }),
 
   // ── Saison ────────────────────────────────────────────────────────────────
@@ -1004,6 +1051,15 @@ export const realAPI: API = {
       .delete()
       .eq('org_id', orgId)
       .eq('endpoint', endpoint);
+    if (error) throw new Error(error.message);
+  },
+  subscribeNativePush: async (orgId, token) => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error('Non authentifié');
+    const { error } = await supabase.from('push_subscriptions').upsert(
+      { user_id: user.id, org_id: orgId, kind: 'fcm', endpoint: `fcm:${token}`, p256dh: null, auth: null },
+      { onConflict: 'user_id,org_id,endpoint' },
+    );
     if (error) throw new Error(error.message);
   },
 };
