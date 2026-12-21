@@ -25,6 +25,7 @@ export default function handler() {
           background:     '#000',
           fontFamily:     'system-ui, -apple-system, sans-serif',
           padding:        '0 80px',
+          boxSizing:      'border-box',
         }}
       >
         {/* ── Subtle radial glow behind the title ── */}
