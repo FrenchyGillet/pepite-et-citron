@@ -2,16 +2,15 @@
  * GET /api/og
  *
  * Generates the Open Graph preview image (1200×630) using Vercel OG (Satori).
- * Runs on the Edge Runtime — no cold-start delay.
+ * Runs on the Node.js runtime (Fluid Compute). @vercel/og 1.x exceeds the
+ * 1 MB Edge Function size limit of the plan, and the Edge runtime is deprecated.
  *
  * Usage in HTML:
  *   <meta property="og:image" content="https://pepite-citron.com/api/og" />
  */
 import { ImageResponse } from '@vercel/og';
 
-export const config = { runtime: 'edge' };
-
-export default function handler() {
+export function GET() {
   return new ImageResponse(
     (
       <div

@@ -54,7 +54,7 @@ Date : 18 décembre 2026. Branche : `feature/store-release`. Audit en lecture se
 
 `npm audit --omit=dev` : 8 vulnérabilités (4 modérées, 4 élevées), dont zod < 4.6.6. Correctifs disponibles sans changement majeur.
 
-Après `npm audit fix` (sans `--force`), il restait `satori` et `sharp`, tirés par `@vercel/og` 0.x. Mise à jour du 21/12/2026 : `@vercel/og` passe en 1.4 (satori 0.67, sharp 0.35.6). Une tentative précédente en 1.x avait cassé les déploiements : vérifier `/api/og` sur la preview avant de fusionner. Avec satori récent, `api/og.tsx` a besoin de `boxSizing: 'border-box'` pour rester centré. `@vercel/node`, utilisé seulement pour ses types, passe en 42.x avec des `overrides` sur undici, path-to-regexp, ajv et tar. Restent 4 failles modérées via `vite-plugin-pwa` (workbox-build), sans correctif en amont.
+Après `npm audit fix` (sans `--force`), il restait `satori` et `sharp`, tirés par `@vercel/og` 0.x. Mise à jour du 21/12/2026 : `@vercel/og` passe en 1.4 (satori 0.67, sharp 0.35.6). En 1.x, la fonction Edge `api/og` dépasse la limite de 1 Mo du plan, ce qui avait cassé les déploiements : la route tourne désormais sur le runtime Node.js (`export function GET`). Avec satori récent, `api/og.tsx` a besoin de `boxSizing: 'border-box'` pour rester centré. `@vercel/node`, utilisé seulement pour ses types, passe en 42.x avec des `overrides` sur undici, path-to-regexp, ajv et tar. Restent 4 failles modérées via `vite-plugin-pwa` (workbox-build), sans correctif en amont.
 
 ## 4. Données personnelles
 
