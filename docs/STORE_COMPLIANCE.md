@@ -100,7 +100,7 @@ Classification attendue : PEGI 3 ou 7, avec la mention « Interaction entre util
 | S5 | CORS de `/api` limité aux origines de l'app | ✅ `api/_lib/cors.ts` |
 | S6 | Anti-abus des votes | ✅ existait déjà : `submit_vote`, unicité par joueur et par match, heure limite, `delete_vote`, contestation, rate limit `/api` |
 | S7 | **Lecture publique de `players` et `matches`** (tous les prénoms de toutes les équipes, lisibles avec la clé anon) | 🤖 migration à concevoir et tester (voir « Suite ») ; 👤 relire puis appliquer |
-| S8 | `npm audit` | ✅ correctifs non cassants appliqués. Restent `satori` et `sharp` via `@vercel/og` 0.x, risque accepté (voir l'audit) |
+| S8 | `npm audit` | ✅ correctifs non cassants appliqués. `@vercel/og` passé en 1.4 ; restent 4 failles modérées via `vite-plugin-pwa` (voir l'audit) |
 
 ## Suite proposée
 
