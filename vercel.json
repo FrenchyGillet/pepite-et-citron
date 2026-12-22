@@ -1,4 +1,8 @@
 {
+  "functions": {
+    "api/og.tsx": { "includeFiles": "package.json" }
+  },
+
   "redirects": [
     {
       "source": "/(.*)",
